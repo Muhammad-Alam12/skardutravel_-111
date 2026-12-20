@@ -1,0 +1,87 @@
+import os
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import select
+
+from .config import settings
+from .database import Base, SessionLocal, engine
+from .models import Booking, Role, User
+from .realtime import manager
+from .routers import admin, auth, bookings, content, discover, extras, hotels, rides, social, tours, uploads
+from .security import _user_from_token, hash_password
+from .seed import seed
+from .utils import referral_code
+
+
+def init_db():
+    Base.metadata.create_all(engine)
+    with SessionLocal() as db:
+        if not db.scalar(select(User).where(User.email == settings.ADMIN_EMAIL.lower())):
+            db.add(User(full_name="Admin", email=settings.ADMIN_EMAIL.lower(), role=Role.admin,
+                        password_hash=hash_password(settings.ADMIN_PASSWORD), referral_code=referral_code(db)))
+            db.commit()
+        seed(db)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+    init_db()
+    yield
+
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    version="1.0.0",
+    description="Gilgit-Baltistan travel platform: hotels, rides, guides, offline maps, safety. "
+                "100% free stack: FastAPI + SQLite/PostgreSQL + OpenStreetMap.",
+    lifespan=lifespan,
+)
+app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.CORS_ORIGINS.split(",")],
+                   allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
+
+for r in (auth, uploads, content, hotels, rides, tours, bookings, social, discover, extras, admin):
+    app.include_router(r.router)
+app.include_router(extras.share_page)
+
+os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
+
+
+@app.get("/", tags=["health"])
+def root():
+    return {"app": settings.APP_NAME, "status": "ok", "docs": "/docs"}
+
+
+@app.get("/health", tags=["health"])
+def health():
+    return {"status": "ok"}
+
+
+@app.websocket("/ws")
+async def ws(websocket: WebSocket, token: str):
+    """Realtime: chat messages, notifications, driver live location.
+    Client sends {"type":"location","lat":..,"lng":..,"booking_id":..} to stream driver position."""
+    with SessionLocal() as db:
+        user = _user_from_token(token, db)
+    if not user:
+        await websocket.close(code=4401)
+        return
+    await manager.connect(user.id, websocket)
+    try:
+        while True:
+            msg = await websocket.receive_json()
+            if msg.get("type") == "location" and msg.get("booking_id"):
+                with SessionLocal() as db:
+                    b = db.get(Booking, int(msg["booking_id"]))
+                    if b and user.id in (b.partner_id, b.user_id):
+                        other = b.user_id if user.id == b.partner_id else b.partner_id
+                        await manager.send(other, {"type": "driver_location", "booking_id": b.id,
+                                                   "lat": msg.get("lat"), "lng": msg.get("lng")})
+            elif msg.get("type") == "ping":
+                await websocket.send_json({"type": "pong"})
+    except WebSocketDisconnect:
+        manager.disconnect(user.id, websocket)
