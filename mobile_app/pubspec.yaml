@@ -1,0 +1,37 @@
+name: skardu_travel
+description: Skardu Travel - Gilgit-Baltistan travel app (hotels, rides, tours, maps, SOS).
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  get: ^4.7.2
+  dio: ^5.9.0
+  get_storage: ^2.1.1
+  flutter_map: ^8.2.2
+  latlong2: ^0.9.1
+  path_provider: ^2.1.5
+  geolocator: ^14.0.2
+  connectivity_plus: ^7.0.0
+  image_picker: ^1.2.0
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^7.1.2
+  intl: ^0.20.2
+  url_launcher: ^6.3.2
+  web_socket_channel: ^3.0.3
+  share_plus: ^12.0.1
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

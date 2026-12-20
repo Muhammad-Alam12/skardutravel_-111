@@ -1,0 +1,63 @@
+import 'package:get/get.dart';
+import 'package:skardu_travel/app/routes/app_routes.dart';
+import 'package:skardu_travel/features/bookings/domain/entities/booking_draft.dart';
+
+import '../../domain/entities/hotel.dart';
+import '../../domain/usecases/hotel_usecases.dart';
+
+class HotelDetailController extends GetxController {
+  HotelDetailController(this._getDetail);
+  final GetHotelDetail _getDetail;
+
+  late final int hotelId;
+  final hotel = Rxn<Hotel>();
+  final loading = false.obs;
+  final error = RxnString();
+  final checkIn = DateTime.now().add(const Duration(days: 1)).obs;
+  final checkOut = DateTime.now().add(const Duration(days: 2)).obs;
+  final guests = 2.obs;
+
+  int get nights => checkOut.value.difference(checkIn.value).inDays.clamp(1, 60);
+
+  @override
+  void onInit() {
+    super.onInit();
+    final a = Get.arguments;
+    hotelId = a is Hotel ? a.id : (a is int ? a : int.tryParse('${Get.parameters['id']}') ?? 0);
+    if (a is Hotel) hotel.value = a;
+    load();
+  }
+
+  Future<void> load() async {
+    loading.value = true;
+    error.value = null;
+    final r = await _getDetail(HotelDetailParams(hotelId, checkIn: checkIn.value, checkOut: checkOut.value));
+    loading.value = false;
+    r.fold((f) => error.value = f.message, (h) => hotel.value = h);
+  }
+
+  void setDates(DateTime inDate, DateTime outDate) {
+    checkIn.value = inDate;
+    checkOut.value = outDate.isAfter(inDate) ? outDate : inDate.add(const Duration(days: 1));
+    load();
+  }
+
+  double estimate(Room room) => room.nightlyTotal ?? room.pricePerNight * nights;
+
+  void book(Room room) {
+    final h = hotel.value;
+    if (h == null) return;
+    Get.toNamed(Routes.bookingForm,
+        arguments: BookingDraft(
+          type: 'hotel',
+          title: '${h.name} - ${room.name}',
+          unitPrice: estimate(room),
+          roomId: room.id,
+          roomsCount: 1,
+          checkIn: checkIn.value,
+          checkOut: checkOut.value,
+          guests: guests.value,
+          maxUnits: room.available,
+        ));
+  }
+}

@@ -1,0 +1,151 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:skardu_travel/app/routes/app_routes.dart';
+import 'package:skardu_travel/core/utils/formatters.dart';
+import 'package:skardu_travel/core/widgets/app_network_image.dart';
+import 'package:skardu_travel/core/widgets/state_views.dart';
+import 'package:skardu_travel/features/auth/presentation/controllers/session_controller.dart';
+import 'package:skardu_travel/features/hotels/presentation/widgets/hotel_card.dart';
+import 'package:skardu_travel/features/places/domain/entities/place.dart';
+
+import '../controllers/home_controller.dart';
+import '../controllers/shell_controller.dart';
+import '../widgets/tool_grid.dart';
+
+class HomePage extends GetView<HomeController> {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final session = Get.find<SessionController>();
+    final t = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: Obx(() {
+          final name = session.user.value?.fullName.split(' ').first;
+          return Text(name == null || name.isEmpty ? 'app_name'.tr : 'Salaam, $name');
+        }),
+        actions: [
+          IconButton(
+            tooltip: 'notifications'.tr,
+            onPressed: () => Get.toNamed(Routes.notifications),
+            icon: const Icon(Icons.notifications_outlined),
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: controller.load,
+        child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => Get.toNamed(Routes.search),
+              child: InputDecorator(
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.search)),
+                child: Text('search_hint'.tr, style: t.bodyMedium?.copyWith(color: scheme.outline)),
+              ),
+            ),
+          ),
+          Obx(() => _RoadBanner(problems: controller.roadProblems.length, loaded: controller.roads.isNotEmpty)),
+          SectionHeader('quick_tools'.tr),
+          const ToolGrid(),
+          SectionHeader('featured_hotels'.tr, action: 'see_all'.tr, onAction: () => Get.toNamed(Routes.hotels)),
+          Obx(() {
+            if (controller.loading.value && controller.featured.isEmpty) return const LoadingView();
+            if (controller.featured.isEmpty) {
+              return EmptyView(message: controller.error.value ?? 'nothing_here'.tr, icon: Icons.hotel_outlined);
+            }
+            return SizedBox(
+              height: 230,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                itemCount: controller.featured.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, i) => HotelCard(controller.featured[i], compact: true),
+              ),
+            );
+          }),
+          SectionHeader('nearby_places'.tr, action: 'map'.tr, onAction: () => Get.find<ShellController>().go(1)),
+          Obx(() {
+            if (controller.nearby.isEmpty) {
+              return controller.loading.value ? const LoadingView() : EmptyView(message: 'nothing_here'.tr, icon: Icons.place_outlined);
+            }
+            return SizedBox(
+              height: 170,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                itemCount: controller.nearby.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, i) => _PlaceCard(controller.nearby[i]),
+              ),
+            );
+          }),
+        ]),
+      ),
+    );
+  }
+}
+
+class _RoadBanner extends StatelessWidget {
+  const _RoadBanner({required this.problems, required this.loaded});
+  final int problems;
+  final bool loaded;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!loaded) return const SizedBox.shrink();
+    final ok = problems == 0;
+    final color = ok ? Colors.green : Colors.orange;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Material(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+        child: ListTile(
+          leading: Icon(ok ? Icons.check_circle_outline : Icons.warning_amber_rounded, color: color.shade800),
+          title: Text(ok ? 'all_roads_open'.tr : '$problems ${'roads_with_issues'.tr}'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Get.toNamed(Routes.roads),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlaceCard extends StatelessWidget {
+  const _PlaceCard(this.place);
+  final Place place;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return SizedBox(
+      width: 160,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Get.toNamed(Routes.placeDetail, arguments: place),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            AppNetworkImage(place.cover, height: 100, width: double.infinity, radius: 0),
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(place.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleSmall),
+                Text(
+                  [place.category.replaceAll('_', ' '), if (place.distanceKm != null) Fmt.km(place.distanceKm)].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.bodySmall,
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}

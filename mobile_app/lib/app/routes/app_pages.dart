@@ -1,0 +1,131 @@
+import 'package:get/get.dart';
+import 'package:skardu_travel/features/auth/presentation/bindings/auth_binding.dart';
+import 'package:skardu_travel/features/auth/presentation/pages/login_page.dart';
+import 'package:skardu_travel/features/auth/presentation/pages/register_page.dart';
+import 'package:skardu_travel/features/auth/presentation/pages/splash_page.dart';
+import 'package:skardu_travel/features/bookings/presentation/bindings/bookings_binding.dart';
+import 'package:skardu_travel/features/bookings/presentation/pages/booking_detail_page.dart';
+import 'package:skardu_travel/features/bookings/presentation/pages/booking_form_page.dart';
+import 'package:skardu_travel/features/extras/presentation/bindings/extras_binding.dart';
+import 'package:skardu_travel/features/extras/presentation/pages/budget_page.dart';
+import 'package:skardu_travel/features/extras/presentation/pages/emergency_page.dart';
+import 'package:skardu_travel/features/extras/presentation/pages/events_page.dart';
+import 'package:skardu_travel/features/extras/presentation/pages/fuel_stops_page.dart';
+import 'package:skardu_travel/features/extras/presentation/pages/guides_page.dart';
+import 'package:skardu_travel/features/extras/presentation/pages/lost_found_page.dart';
+import 'package:skardu_travel/features/extras/presentation/pages/packing_page.dart';
+import 'package:skardu_travel/features/extras/presentation/pages/phrasebook_page.dart';
+import 'package:skardu_travel/features/extras/presentation/pages/trip_share_page.dart';
+import 'package:skardu_travel/features/extras/presentation/pages/weather_page.dart';
+import 'package:skardu_travel/features/home/presentation/bindings/shell_binding.dart';
+import 'package:skardu_travel/features/home/presentation/pages/shell_page.dart';
+import 'package:skardu_travel/features/hotels/presentation/bindings/hotels_binding.dart';
+import 'package:skardu_travel/features/hotels/presentation/pages/hotel_detail_page.dart';
+import 'package:skardu_travel/features/hotels/presentation/pages/hotel_list_page.dart';
+import 'package:skardu_travel/features/map/presentation/bindings/map_binding.dart';
+import 'package:skardu_travel/features/map/presentation/pages/offline_regions_page.dart';
+import 'package:skardu_travel/features/messaging/presentation/bindings/messaging_binding.dart';
+import 'package:skardu_travel/features/messaging/presentation/pages/chat_page.dart';
+import 'package:skardu_travel/features/messaging/presentation/pages/notifications_page.dart';
+import 'package:skardu_travel/features/partner/presentation/bindings/partner_binding.dart';
+import 'package:skardu_travel/features/partner/presentation/pages/earnings_page.dart';
+import 'package:skardu_travel/features/partner/presentation/pages/guide_tours_page.dart';
+import 'package:skardu_travel/features/partner/presentation/pages/host_hotels_page.dart';
+import 'package:skardu_travel/features/partner/presentation/pages/host_rooms_page.dart';
+import 'package:skardu_travel/features/partner/presentation/pages/hotel_form_page.dart';
+import 'package:skardu_travel/features/partner/presentation/pages/partner_bookings_page.dart';
+import 'package:skardu_travel/features/partner/presentation/pages/partner_page.dart';
+import 'package:skardu_travel/features/partner/presentation/pages/scan_check_in_page.dart';
+import 'package:skardu_travel/features/partner/presentation/pages/tour_form_page.dart';
+import 'package:skardu_travel/features/places/presentation/bindings/places_binding.dart';
+import 'package:skardu_travel/features/places/presentation/pages/place_detail_page.dart';
+import 'package:skardu_travel/features/places/presentation/pages/trek_detail_page.dart';
+import 'package:skardu_travel/features/places/presentation/pages/treks_page.dart';
+import 'package:skardu_travel/features/planner/presentation/bindings/planner_binding.dart';
+import 'package:skardu_travel/features/planner/presentation/pages/planner_detail_page.dart';
+import 'package:skardu_travel/features/planner/presentation/pages/planner_page.dart';
+import 'package:skardu_travel/features/profile/presentation/bindings/profile_binding.dart';
+import 'package:skardu_travel/features/profile/presentation/pages/become_partner_page.dart';
+import 'package:skardu_travel/features/profile/presentation/pages/edit_profile_page.dart';
+import 'package:skardu_travel/features/profile/presentation/pages/favorites_page.dart';
+import 'package:skardu_travel/features/rides/presentation/bindings/rides_binding.dart';
+import 'package:skardu_travel/features/rides/presentation/pages/create_ride_page.dart';
+import 'package:skardu_travel/features/rides/presentation/pages/driver_page.dart';
+import 'package:skardu_travel/features/rides/presentation/pages/ride_offers_page.dart';
+import 'package:skardu_travel/features/rides/presentation/pages/rides_page.dart';
+import 'package:skardu_travel/features/roads/presentation/bindings/roads_binding.dart';
+import 'package:skardu_travel/features/roads/presentation/pages/roads_page.dart';
+import 'package:skardu_travel/features/search/presentation/bindings/search_binding.dart';
+import 'package:skardu_travel/features/search/presentation/pages/search_page.dart';
+import 'package:skardu_travel/features/tours/presentation/bindings/tours_binding.dart';
+import 'package:skardu_travel/features/tours/presentation/pages/tour_detail_page.dart';
+import 'package:skardu_travel/features/tours/presentation/pages/tours_page.dart';
+
+import 'app_routes.dart';
+
+/// Route table: every page with the binding that creates its controller.
+class AppPages {
+  AppPages._();
+
+  static final pages = <GetPage<dynamic>>[
+    GetPage(name: Routes.splash, page: () => const SplashPage(), binding: SplashBinding()),
+    GetPage(name: Routes.login, page: () => const LoginPage(), binding: AuthBinding()),
+    GetPage(name: Routes.register, page: () => const RegisterPage(), binding: AuthBinding()),
+    GetPage(name: Routes.shell, page: () => const ShellPage(), binding: ShellBinding()),
+
+    // discovery
+    GetPage(name: Routes.search, page: () => const SearchPage(), binding: SearchBinding()),
+    GetPage(name: Routes.hotels, page: () => const HotelListPage(), binding: HotelListBinding()),
+    GetPage(name: Routes.hotelDetail, page: () => const HotelDetailPage(), binding: HotelDetailBinding()),
+    GetPage(name: Routes.tours, page: () => const ToursPage(), binding: ToursBinding()),
+    GetPage(name: Routes.tourDetail, page: () => const TourDetailPage(), binding: TourDetailBinding()),
+    GetPage(name: Routes.treks, page: () => const TreksPage(), binding: TreksBinding()),
+    GetPage(name: Routes.trekDetail, page: () => const TrekDetailPage(), binding: TrekDetailBinding()),
+    GetPage(name: Routes.placeDetail, page: () => const PlaceDetailPage(), binding: PlaceDetailBinding()),
+    GetPage(name: Routes.roads, page: () => const RoadsPage(), binding: RoadsBinding()),
+    GetPage(name: Routes.offlineRegions, page: () => const OfflineRegionsPage(), binding: OfflineRegionsBinding()),
+
+    // rides
+    GetPage(name: Routes.rides, page: () => const RidesPage(), binding: RidesBinding()),
+    GetPage(name: Routes.createRide, page: () => const CreateRidePage(), binding: CreateRideBinding()),
+    GetPage(name: Routes.rideOffers, page: () => const RideOffersPage(), binding: RideOffersBinding()),
+    GetPage(name: Routes.driver, page: () => const DriverPage(), binding: DriverBinding()),
+
+    // bookings & messaging
+    GetPage(name: Routes.bookingForm, page: () => const BookingFormPage(), binding: BookingFormBinding()),
+    GetPage(name: Routes.bookingDetail, page: () => const BookingDetailPage(), binding: BookingDetailBinding()),
+    GetPage(name: Routes.chat, page: () => const ChatPage(), binding: ChatBinding()),
+    GetPage(name: Routes.notifications, page: () => const NotificationsPage(), binding: NotificationsBinding()),
+
+    // profile
+    GetPage(name: Routes.editProfile, page: () => const EditProfilePage(), binding: ProfileBinding()),
+    GetPage(name: Routes.favorites, page: () => const FavoritesPage(), binding: FavoritesBinding()),
+    GetPage(name: Routes.becomePartner, page: () => const BecomePartnerPage()),
+
+    // partner
+    GetPage(name: Routes.partner, page: () => const PartnerPage()),
+    GetPage(name: Routes.hostHotels, page: () => const HostHotelsPage(), binding: HostHotelsBinding()),
+    GetPage(name: Routes.hotelForm, page: () => const HotelFormPage(), binding: HostHotelsBinding()),
+    GetPage(name: Routes.hostRooms, page: () => const HostRoomsPage(), binding: HostHotelsBinding()),
+    GetPage(name: Routes.partnerBookings, page: () => const PartnerBookingsPage(), binding: PartnerBookingsBinding()),
+    GetPage(name: Routes.scanCheckIn, page: () => const ScanCheckInPage(), binding: CheckInBinding()),
+    GetPage(name: Routes.earnings, page: () => const EarningsPage(), binding: EarningsBinding()),
+    GetPage(name: Routes.guideTours, page: () => const GuideToursPage(), binding: GuideToursBinding()),
+    GetPage(name: Routes.tourForm, page: () => const TourFormPage(), binding: GuideToursBinding()),
+
+    // travel tools
+    GetPage(name: Routes.weather, page: () => const WeatherPage(), binding: WeatherBinding()),
+    GetPage(name: Routes.emergency, page: () => const EmergencyPage(), binding: EmergencyBinding()),
+    GetPage(name: Routes.tripShare, page: () => const TripSharePage(), binding: TripShareBinding()),
+    GetPage(name: Routes.guides, page: () => const GuidesPage(), binding: GuidesBinding()),
+    GetPage(name: Routes.guideDetail, page: () => const GuideDetailPage(), binding: GuideDetailBinding()),
+    GetPage(name: Routes.planner, page: () => const PlannerPage(), binding: PlannerBinding()),
+    GetPage(name: Routes.plannerDetail, page: () => const PlannerDetailPage(), binding: PlannerDetailBinding()),
+    GetPage(name: Routes.budget, page: () => const BudgetPage(), binding: BudgetBinding()),
+    GetPage(name: Routes.packing, page: () => const PackingPage(), binding: PackingBinding()),
+    GetPage(name: Routes.fuelStops, page: () => const FuelStopsPage(), binding: FuelStopsBinding()),
+    GetPage(name: Routes.events, page: () => const EventsPage(), binding: EventsBinding()),
+    GetPage(name: Routes.phrasebook, page: () => const PhrasebookPage(), binding: PhrasebookBinding()),
+    GetPage(name: Routes.lostFound, page: () => const LostFoundPage(), binding: LostFoundBinding()),
+  ];
+}
