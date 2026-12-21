@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     USER_AGENT: str = "SkarduTravelApp/1.0 (contact@example.com)"
     ADMIN_EMAIL: str = "admin@example.com"
     ADMIN_PASSWORD: str = "admin12345"
+    SEED_DEMO: bool = True  # demo hotels/cars/tours/users (password demo1234) for testing
     CORS_ORIGINS: str = "*"
 
 

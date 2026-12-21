@@ -12,6 +12,7 @@ from .realtime import manager
 from .routers import admin, auth, bookings, content, discover, extras, hotels, marketplace, rides, social, tours, uploads
 from .security import _user_from_token, hash_password
 from .seed import seed
+from .demo import seed_demo
 from .utils import referral_code
 
 
@@ -23,6 +24,8 @@ def init_db():
                         password_hash=hash_password(settings.ADMIN_PASSWORD), referral_code=referral_code(db)))
             db.commit()
         seed(db)
+        if settings.SEED_DEMO:
+            seed_demo(db)
 
 
 @asynccontextmanager
