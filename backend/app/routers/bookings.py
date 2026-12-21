@@ -72,9 +72,14 @@ def _offer_discount(db: Session, offer_id: int | None, target_type: str, target_
 
 def booking_out(db: Session, b: Booking) -> dict:
     partner = db.get(User, b.partner_id)
+    guest = db.get(User, b.user_id)
+    active = b.status in (BookingStatus.pending, BookingStatus.confirmed, BookingStatus.checked_in)
     return {**to_dict(b), "title": booking_title(db, b),
             "partner_name": partner.full_name if partner else None,
             "partner_phone": partner.phone if partner and b.status in (BookingStatus.confirmed, BookingStatus.checked_in) else None,
+            # the host / driver / guide needs to know who booked and how to reach them
+            "guest_name": guest.full_name if guest else None,
+            "guest_phone": guest.phone if guest and active else None,
             "total": round(b.amount - b.discount, 2)}
 
 

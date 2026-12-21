@@ -1,0 +1,12 @@
+name: Keep server warm
+# Free Render instances sleep after 15 min idle; ping every 10 min so the app opens fast.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -s -m 90 https://skardu-travel-api.onrender.com/health || true

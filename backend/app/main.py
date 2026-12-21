@@ -42,6 +42,9 @@ app = FastAPI(
                 "100% free stack: FastAPI + SQLite/PostgreSQL + OpenStreetMap.",
     lifespan=lifespan,
 )
+from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
+
+app.add_middleware(GZipMiddleware, minimum_size=800)
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.CORS_ORIGINS.split(",")],
                    allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
 
