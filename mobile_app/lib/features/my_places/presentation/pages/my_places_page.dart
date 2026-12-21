@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/widgets/app_network_image.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
@@ -48,7 +49,7 @@ class MyPlacesPage extends GetView<MyPlacesController> {
           return EmptyView(message: 'no_places_yet'.tr, icon: Icons.add_location_alt_outlined);
         }
         return RefreshIndicator(
-          onRefresh: controller.load,
+          onRefresh: () => ApiCache.forceNetwork(controller.load),
           child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
             itemCount: controller.places.length,

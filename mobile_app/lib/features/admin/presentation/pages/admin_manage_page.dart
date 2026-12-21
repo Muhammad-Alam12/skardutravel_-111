@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/utils/json.dart';
 import 'package:skardu_travel/core/widgets/app_network_image.dart';
@@ -205,7 +206,7 @@ class AdminManagePage extends GetView<AdminManageController> {
             }
             if (controller.items.isEmpty) return EmptyView(message: 'nothing_here'.tr);
             return RefreshIndicator(
-              onRefresh: controller.load,
+              onRefresh: () => ApiCache.forceNetwork(controller.load),
               child: ListView.builder(
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
                 itemCount: controller.items.length,

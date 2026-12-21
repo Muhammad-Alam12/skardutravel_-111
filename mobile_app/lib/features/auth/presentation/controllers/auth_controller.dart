@@ -1,5 +1,4 @@
 import 'package:get/get.dart';
-import 'package:skardu_travel/app/routes/app_routes.dart';
 
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -56,8 +55,14 @@ class AuthController extends GetxController {
     r.fold((f) => error.value = f.message, _done);
   }
 
-  void _done(User user) {
+  Future<void> _done(User user) async {
+    if (!_session.canUse(user)) {
+      // signed in fine, but this app is not for that role (e.g. a traveler in the admin app)
+      await _session.forget();
+      error.value = _session.deniedMessage;
+      return;
+    }
     _session.start(user);
-    Get.offAllNamed(Routes.shell);
+    Get.offAllNamed(_session.homeRoute);
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
 
 import 'app/bindings/initial_binding.dart';
+import 'app/flavor.dart';
 import 'app/routes/app_pages.dart';
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
@@ -10,8 +11,13 @@ import 'app/translations/app_translations.dart';
 import 'core/map/tile_cache.dart';
 import 'core/storage/local_storage.dart';
 
-Future<void> main() async {
+/// Traveler / partner app ("Skardu Travel"). The staff app starts from `main_admin.dart`.
+Future<void> main() => bootstrap(Flavor.user);
+
+/// Shared start-up for both apps.
+Future<void> bootstrap(Flavor flavor) async {
   WidgetsFlutterBinding.ensureInitialized();
+  AppFlavor.current = flavor;
   await LocalStorage.init();
   await TileCache.init();
   runApp(const SkarduTravelApp());
@@ -24,11 +30,12 @@ class SkarduTravelApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final storage = LocalStorage();
     final dark = storage.read('dark_mode');
+    final seed = AppFlavor.isAdmin ? AppTheme.adminSeed : AppTheme.seed;
     return GetMaterialApp(
-      title: 'Skardu Travel',
+      title: AppFlavor.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: AppTheme.light(seedColor: seed),
+      darkTheme: AppTheme.dark(seedColor: seed),
       themeMode: dark == true ? ThemeMode.dark : (dark == false ? ThemeMode.light : ThemeMode.system),
       translations: AppTranslations(),
       locale: AppTranslations.fromCode(storage.read(AppTranslations.storageKey)?.toString()),

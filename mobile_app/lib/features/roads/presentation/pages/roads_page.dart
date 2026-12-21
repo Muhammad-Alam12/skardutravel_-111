@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
 
@@ -58,7 +59,7 @@ class RoadsPage extends GetView<RoadsController> {
         }
         if (controller.roads.isEmpty) return const EmptyView(message: 'No road reports yet');
         return RefreshIndicator(
-          onRefresh: controller.load,
+          onRefresh: () => ApiCache.forceNetwork(controller.load),
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
             itemCount: controller.roads.length,

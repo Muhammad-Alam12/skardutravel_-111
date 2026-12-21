@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
 
@@ -163,7 +164,7 @@ class PlannerDetailPage extends GetView<PlannerDetailController> {
       ]);
 
   Widget _costs(BuildContext context, PlannedTrip t) => RefreshIndicator(
-        onRefresh: controller.loadSplit,
+        onRefresh: () => ApiCache.forceNetwork(controller.loadSplit),
         child: ListView(padding: const EdgeInsets.all(12), children: [
           Obx(() {
             final s = controller.split.value;

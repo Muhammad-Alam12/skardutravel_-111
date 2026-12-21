@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
@@ -79,7 +80,7 @@ class RidesPage extends GetView<RidesController> {
           Obx(() => controller.requests.isEmpty
               ? const EmptyView(message: 'No ride requests yet', icon: Icons.local_taxi_outlined)
               : RefreshIndicator(
-                  onRefresh: controller.loadRequests,
+                  onRefresh: () => ApiCache.forceNetwork(controller.loadRequests),
                   child: ListView.builder(
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
                     itemCount: controller.requests.length,

@@ -136,3 +136,106 @@ class AdminKinds {
   static const managed = ['hotels', 'vehicles', 'tours', 'places', 'routes', 'offers', 'rooms'];
   static const roles = ['user', 'host', 'driver', 'guide', 'support', 'admin'];
 }
+
+/// An SOS alert from a traveler (GET /admin/sos).
+class SosAlertInfo {
+  final int id;
+  final int userId;
+  final String userName;
+  final String? phone;
+  final String? emergencyContact;
+  final double lat;
+  final double lng;
+  final String? message;
+  final String status; // open | handled
+  final DateTime? createdAt;
+  const SosAlertInfo({
+    required this.id,
+    required this.userId,
+    required this.userName,
+    required this.lat,
+    required this.lng,
+    this.phone,
+    this.emergencyContact,
+    this.message,
+    this.status = 'open',
+    this.createdAt,
+  });
+
+  bool get isOpen => status == 'open';
+
+  factory SosAlertInfo.fromJson(Map<String, dynamic> j) => SosAlertInfo(
+        id: asInt(j['id']),
+        userId: asInt(j['user_id']),
+        userName: asString(j['user_name'], 'Traveler'),
+        phone: asStringOrNull(j['phone']),
+        emergencyContact: asStringOrNull(j['emergency_contact']),
+        lat: asDouble(j['lat']),
+        lng: asDouble(j['lng']),
+        message: asStringOrNull(j['message']),
+        status: asString(j['status'], 'open'),
+        createdAt: asDateTime(j['created_at']),
+      );
+}
+
+/// A booking dispute (GET /admin/disputes).
+class DisputeInfo {
+  final int id;
+  final int bookingId;
+  final int raisedById;
+  final String reason;
+  final String status; // open | resolved | refunded
+  final String? resolution;
+  final DateTime? createdAt;
+  const DisputeInfo({
+    required this.id,
+    required this.bookingId,
+    required this.raisedById,
+    required this.reason,
+    this.status = 'open',
+    this.resolution,
+    this.createdAt,
+  });
+
+  bool get isOpen => status == 'open';
+
+  factory DisputeInfo.fromJson(Map<String, dynamic> j) => DisputeInfo(
+        id: asInt(j['id']),
+        bookingId: asInt(j['booking_id']),
+        raisedById: asInt(j['raised_by_id']),
+        reason: asString(j['reason']),
+        status: asString(j['status'], 'open'),
+        resolution: asStringOrNull(j['resolution']),
+        createdAt: asDateTime(j['created_at']),
+      );
+}
+
+/// What the app owes one partner for completed bookings (GET /admin/reports/payouts).
+class PayoutRow {
+  final int partnerId;
+  final String name;
+  final String? payoutAccount;
+  final int bookings;
+  final double gross;
+  final double commission;
+  final double net;
+  const PayoutRow({
+    required this.partnerId,
+    required this.name,
+    this.payoutAccount,
+    this.bookings = 0,
+    this.gross = 0,
+    this.commission = 0,
+    this.net = 0,
+  });
+
+  factory PayoutRow.fromJson(Map<String, dynamic> j) => PayoutRow(
+        partnerId: asInt(j['partner_id']),
+        name: asString(j['name']),
+        payoutAccount: asStringOrNull(j['payout_account']),
+        bookings: asInt(j['bookings']),
+        gross: asDouble(j['gross']),
+        commission: asDouble(j['commission']),
+        net: asDouble(j['net']),
+      );
+}

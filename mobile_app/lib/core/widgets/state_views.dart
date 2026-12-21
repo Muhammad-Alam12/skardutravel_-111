@@ -1,14 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_strings.dart';
+import 'skeleton.dart';
 
+/// Loading state: a shimmering skeleton of the content instead of a lone spinner.
+/// Use [LoadingView.spinner] for small inline waits.
 class LoadingView extends StatelessWidget {
-  const LoadingView({super.key});
+  const LoadingView({super.key, this.hero = false}) : spinner = false;
+  const LoadingView.spinner({super.key})
+      : spinner = true,
+        hero = false;
+
+  final bool spinner;
+  final bool hero;
 
   @override
-  Widget build(BuildContext context) => const Center(
-        child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
-      );
+  Widget build(BuildContext context) => spinner
+      ? const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+      : SkeletonList(hero: hero);
 }
 
 class EmptyView extends StatelessWidget {

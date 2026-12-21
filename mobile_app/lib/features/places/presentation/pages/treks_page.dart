@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/app_network_image.dart';
@@ -50,7 +51,7 @@ class TreksPage extends GetView<TreksController> {
             final list = controller.visible;
             if (list.isEmpty) return const EmptyView(message: 'No treks found', icon: Icons.hiking);
             return RefreshIndicator(
-              onRefresh: controller.load,
+              onRefresh: () => ApiCache.forceNetwork(controller.load),
               child: ListView.builder(
                 padding: const EdgeInsets.all(12),
                 itemCount: list.length,

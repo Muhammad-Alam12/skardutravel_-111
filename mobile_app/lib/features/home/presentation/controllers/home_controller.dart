@@ -32,21 +32,18 @@ class HomeController extends GetxController {
     load();
   }
 
+  /// Every section loads at the same time and shows up as soon as it arrives.
   Future<void> load() async {
     loading.value = true;
     error.value = null;
     if (Get.isRegistered<OffersStore>()) Get.find<OffersStore>().refreshIfStale(const Duration(minutes: 2));
-    final hotelsF = _hotels(const HotelFilter(featuredOnly: true, sort: 'rating'));
-    final roadsF = _roads(const NoParams());
-    final pos = await LocationHelper.current();
-    final placesF = _places(PlaceQuery(
-      lat: pos?.latitude ?? LocationHelper.skarduLat,
-      lng: pos?.longitude ?? LocationHelper.skarduLng,
-      radiusKm: 80,
-      limit: 12,
-    ));
-    final h = await hotelsF;
-    if (h.isErr) error.value = h.failureOrNull?.message;
+    await Future.wait([_loadHotels(), _loadRoads(), _loadPlaces()]);
+    loading.value = false;
+  }
+
+  Future<void> _loadHotels() async {
+    final h = await _hotels(const HotelFilter(featuredOnly: true, sort: 'rating'));
+    if (h.isErr && featured.isEmpty) error.value = h.failureOrNull?.message;
     final list = h.dataOrNull ?? const <Hotel>[];
     if (list.isNotEmpty) {
       featured.assignAll(list);
@@ -55,8 +52,19 @@ class HomeController extends GetxController {
       final all = await _hotels(const HotelFilter(sort: 'rating'));
       featured.assignAll((all.dataOrNull ?? const <Hotel>[]).take(8));
     }
-    (await roadsF).fold((_) {}, roads.assignAll);
-    (await placesF).fold((_) {}, nearby.assignAll);
-    loading.value = false;
+  }
+
+  Future<void> _loadRoads() async => (await _roads(const NoParams())).fold((_) {}, roads.assignAll);
+
+  Future<void> _loadPlaces() async {
+    // a quick last-known fix (never waits for GPS); Skardu centre otherwise
+    final pos = await LocationHelper.quick();
+    final r = await _places(PlaceQuery(
+      lat: pos?.latitude ?? LocationHelper.skarduLat,
+      lng: pos?.longitude ?? LocationHelper.skarduLng,
+      radiusKm: 80,
+      limit: 12,
+    ));
+    r.fold((_) {}, nearby.assignAll);
   }
 }

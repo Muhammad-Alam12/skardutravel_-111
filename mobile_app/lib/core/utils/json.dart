@@ -52,7 +52,13 @@ List<Map<String, dynamic>> asMapList(dynamic v) {
   return const [];
 }
 
+/// The backend sends timestamps in UTC without a zone ("2026-12-21T17:09:43"); those are read as UTC
+/// so `.toLocal()` shows Pakistan time. Plain dates ("2026-12-28") stay calendar dates.
 DateTime? asDateTime(dynamic v) {
   if (v == null) return null;
-  return DateTime.tryParse(v.toString());
+  final s = v.toString().trim();
+  if (s.isEmpty) return null;
+  final hasTime = s.length > 10 && (s[10] == 'T' || s[10] == ' ');
+  final hasZone = s.endsWith('Z') || RegExp(r'[+-]\d{2}:?\d{2}$').hasMatch(s.substring(s.length > 10 ? 10 : 0));
+  return DateTime.tryParse(hasTime && !hasZone ? '${s}Z' : s);
 }

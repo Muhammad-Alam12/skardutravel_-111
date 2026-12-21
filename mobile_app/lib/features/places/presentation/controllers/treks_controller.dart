@@ -52,20 +52,30 @@ class TrekDetailController extends GetxController {
   void onInit() {
     super.onInit();
     final a = Get.arguments;
-    if (a is Trek) trek.value = a;
-    final id = a is Trek ? a.id : (a is int ? a : 0);
-    if (id <= 0) {
+    if (a is Trek) {
+      trek.value = a;
+      _weatherFor(a);
+    }
+    _id = a is Trek ? a.id : (a is int ? a : 0);
+    load();
+  }
+
+  int _id = 0;
+
+  Future<void> load() async {
+    if (_id <= 0) {
       error.value = 'Trek not found';
       return;
     }
-    _trek(id).then((r) => r.fold((f) {
-          if (trek.value == null) error.value = f.message;
-        }, (t) {
-          trek.value = t;
-          _weatherFor(t);
-        }));
-    if (a is Trek) _weatherFor(a);
-    _tours(TourQuery(trekId: id)).then((r) => r.fold((_) {}, tours.assignAll));
+    error.value = null;
+    _tours(TourQuery(trekId: _id)).then((r) => r.fold((_) {}, tours.assignAll));
+    final r = await _trek(_id);
+    r.fold((f) {
+      if (trek.value == null) error.value = f.message;
+    }, (t) {
+      trek.value = t;
+      _weatherFor(t);
+    });
   }
 
   void _weatherFor(Trek t) {

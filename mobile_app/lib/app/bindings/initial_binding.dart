@@ -1,4 +1,6 @@
 import 'package:get/get.dart';
+import 'package:skardu_travel/app/flavor.dart';
+import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/network/api_client.dart';
 import 'package:skardu_travel/core/network/network_info.dart';
 import 'package:skardu_travel/core/network/realtime_service.dart';
@@ -80,7 +82,9 @@ class InitialBinding extends Bindings {
       permanent: true,
     );
     final queue = Get.put(OfflineQueueService(storage, api, network), permanent: true);
-    Get.put(RealtimeService(storage), permanent: true);
+    final realtime = Get.put(RealtimeService(storage), permanent: true);
+    // something changed on the server (new booking, message, approval...): cached reads are stale now
+    realtime.events.listen((_) => api.cache.invalidate());
     final sync = Get.put(SyncLocalDataSource(storage), permanent: true);
 
     // ---- repositories
@@ -88,7 +92,14 @@ class InitialBinding extends Bindings {
       AuthRepositoryImpl(AuthRemoteDataSourceImpl(api), AuthLocalDataSourceImpl(storage)),
       permanent: true,
     );
-    Get.put(SessionController(auth), permanent: true);
+    final session = Get.put(SessionController(auth), permanent: true);
+    if (AppFlavor.isAdmin) {
+      // staff app: dashboard is home, only admin / support may sign in
+      session
+        ..homeRoute = Routes.admin
+        ..canUse = ((u) => AppFlavor.adminRoles.contains(u.role))
+        ..deniedMessage = 'This account is not an admin';
+    }
     Get.put<HotelsRepository>(HotelsRepositoryImpl(HotelsRemoteDataSourceImpl(api), storage), permanent: true);
     Get.put<BookingsRepository>(
         BookingsRepositoryImpl(BookingsRemoteDataSourceImpl(api), api, network, queue), permanent: true);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
 
@@ -19,7 +20,7 @@ class EarningsPage extends GetView<EarningsController> {
         if (e == null) return ErrorView(message: controller.error.value ?? 'No data', onRetry: controller.load);
         final maxNet = e.byMonth.fold<double>(1, (m, x) => x.net > m ? x.net : m);
         return RefreshIndicator(
-          onRefresh: controller.load,
+          onRefresh: () => ApiCache.forceNetwork(controller.load),
           child: ListView(padding: const EdgeInsets.all(16), children: [
             Card(
               color: Theme.of(context).colorScheme.primaryContainer,

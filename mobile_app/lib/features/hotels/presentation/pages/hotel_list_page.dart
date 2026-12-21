@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
 
 import '../../domain/repositories/hotels_repository.dart';
@@ -112,14 +113,22 @@ class HotelListPage extends GetView<HotelListController> {
             }
             if (controller.hotels.isEmpty) return const EmptyView(message: 'No hotels match your filters');
             return RefreshIndicator(
-              onRefresh: controller.load,
+              onRefresh: () => ApiCache.forceNetwork(controller.load),
               child: ListView.builder(
                 padding: const EdgeInsets.all(12),
-                itemCount: controller.hotels.length,
-                itemBuilder: (_, i) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: HotelCard(controller.hotels[i]),
-                ),
+                itemCount: controller.hotels.length + 1,
+                itemBuilder: (_, i) {
+                  if (i >= controller.hotels.length - 3) WidgetsBinding.instance.addPostFrameCallback((_) => controller.loadMore());
+                  if (i == controller.hotels.length) {
+                    return Obx(() => controller.loadingMore.value
+                        ? const Padding(padding: EdgeInsets.all(16), child: LoadingView.spinner())
+                        : const SizedBox(height: 24));
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: HotelCard(controller.hotels[i]),
+                  );
+                },
               ),
             );
           }),

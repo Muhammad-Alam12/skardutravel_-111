@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
@@ -136,7 +137,7 @@ class DriverPage extends GetView<DriverController> {
           if (controller.loading.value && controller.vehicles.isEmpty && controller.requests.isEmpty) return const LoadingView();
           return TabBarView(children: [
             RefreshIndicator(
-              onRefresh: controller.loadRequests,
+              onRefresh: () => ApiCache.forceNetwork(controller.loadRequests),
               child: controller.requests.isEmpty
                   ? ListView(children: const [EmptyView(message: 'No open ride requests nearby. Pull to refresh.')])
                   : ListView.builder(

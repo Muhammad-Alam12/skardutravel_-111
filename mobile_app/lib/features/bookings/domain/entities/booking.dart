@@ -25,6 +25,10 @@ class Booking {
   final String? guestPhone;
   final String? guestName;
 
+  /// The host / driver / guide (phone only once the booking is confirmed).
+  final String? partnerName;
+  final String? partnerPhone;
+
   /// true for a booking saved on the device while offline (not yet on the server).
   final bool queued;
   // car rentals, offers and hotel extras
@@ -59,6 +63,8 @@ class Booking {
     this.title = '',
     this.guestPhone,
     this.guestName,
+    this.partnerName,
+    this.partnerPhone,
     this.queued = false,
     this.vehicleId,
     this.endDate,

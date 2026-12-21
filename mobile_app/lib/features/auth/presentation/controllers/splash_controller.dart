@@ -1,5 +1,5 @@
 import 'package:get/get.dart';
-import 'package:skardu_travel/app/routes/app_routes.dart';
+import '../../domain/entities/user.dart';
 import 'package:skardu_travel/core/error/failures.dart';
 import 'package:skardu_travel/core/usecase/usecase.dart';
 
@@ -20,32 +20,40 @@ class SplashController extends GetxController {
     _decide();
   }
 
+  /// Never waits for the (possibly sleeping) server when we already know who is signed in:
+  /// open the app with the saved user, then check the session in the background.
   Future<void> _decide() async {
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    await Future<void>.delayed(const Duration(milliseconds: 200));
     if (!_repo.hasToken) {
-      Get.offAllNamed(Routes.login);
+      Get.offAllNamed(_session.loginRoute);
       return;
     }
     final cached = _repo.cachedUser();
+    if (cached != null) {
+      _enter(cached);
+      // fresh profile later; an expired token triggers the 401 handler (back to login)
+      _getMe(const NoParams()).then((r) => r.fold((_) {}, (u) {
+            if (_session.isLoggedIn) _session.updateUser(u);
+          }));
+      return;
+    }
     final result = await _getMe(const NoParams());
     result.fold(
       (failure) {
-        // Offline: keep the cached session so the app works without signal.
-        if (cached != null && failure is! ServerFailure) {
-          _session.start(cached);
-          Get.offAllNamed(Routes.shell);
-        } else if (cached != null && (failure as ServerFailure).statusCode != 401) {
-          _session.start(cached);
-          Get.offAllNamed(Routes.shell);
-        } else {
-          _repo.logout();
-          Get.offAllNamed(Routes.login);
-        }
+        if (failure is ServerFailure && failure.statusCode == 401) _repo.logout();
+        Get.offAllNamed(_session.loginRoute);
       },
-      (user) {
-        _session.start(user);
-        Get.offAllNamed(Routes.shell);
-      },
+      _enter,
     );
+  }
+
+  void _enter(User user) {
+    if (!_session.canUse(user)) {
+      _repo.logout();
+      Get.offAllNamed(_session.loginRoute);
+      return;
+    }
+    _session.start(user);
+    Get.offAllNamed(_session.homeRoute);
   }
 }

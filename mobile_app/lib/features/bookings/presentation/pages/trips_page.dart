@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
 
@@ -13,7 +14,7 @@ class TripsPage extends GetView<TripsController> {
   Widget _list(List<Booking> items, String empty) {
     if (items.isEmpty) return EmptyView(message: empty, icon: Icons.luggage_outlined);
     return RefreshIndicator(
-      onRefresh: controller.load,
+      onRefresh: () => ApiCache.forceNetwork(controller.load),
       child: ListView.builder(
         padding: const EdgeInsets.all(12),
         itemCount: items.length,

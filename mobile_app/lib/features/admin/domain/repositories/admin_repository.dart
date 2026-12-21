@@ -1,3 +1,4 @@
+import 'package:skardu_travel/features/bookings/domain/entities/booking.dart';
 import 'package:skardu_travel/core/utils/result.dart';
 
 import '../entities/admin_entities.dart';
@@ -35,4 +36,12 @@ abstract class AdminRepository {
   Future<Result<int>> broadcast({required String title, required String body, String? role});
   Future<Result<void>> createEvent(Map<String, dynamic> body);
   Future<Result<void>> createGuide(Map<String, dynamic> body);
+
+  // safety & money
+  Future<Result<List<SosAlertInfo>>> sosAlerts();
+  Future<Result<void>> markSosHandled(int id);
+  Future<Result<List<DisputeInfo>>> disputes();
+  Future<Result<DisputeInfo>> resolveDispute(int id, {required bool refund, required String resolution});
+  Future<Result<List<PayoutRow>>> payouts();
+  Future<Result<List<Booking>>> bookings({String? status});
 }

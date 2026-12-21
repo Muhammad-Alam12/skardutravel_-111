@@ -6,10 +6,13 @@ class AppTheme {
 
   static const seed = Color(0xFF1E6091);
 
-  static ThemeData light() => _build(Brightness.light);
-  static ThemeData dark() => _build(Brightness.dark);
+  /// The admin app uses a deep crimson so staff never mix it up with the traveler app.
+  static const adminSeed = Color(0xFF9C1D3F);
 
-  static ThemeData _build(Brightness brightness) {
+  static ThemeData light({Color seedColor = seed}) => _build(Brightness.light, seedColor);
+  static ThemeData dark({Color seedColor = seed}) => _build(Brightness.dark, seedColor);
+
+  static ThemeData _build(Brightness brightness, Color seed) {
     final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
     return ThemeData(
       useMaterial3: true,

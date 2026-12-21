@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
@@ -80,7 +81,7 @@ class PlannerPage extends GetView<PlannerController> {
           return const EmptyView(message: 'Plan your days, invite friends and split costs.', icon: Icons.edit_calendar_outlined);
         }
         return RefreshIndicator(
-          onRefresh: controller.load,
+          onRefresh: () => ApiCache.forceNetwork(controller.load),
           child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
             itemCount: controller.trips.length,

@@ -32,16 +32,31 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test
-      - name: Build release APK
-        run: flutter build apk --release --dart-define=API_BASE_URL=${{ github.event.inputs.api_base_url || 'https://skardu-travel-api.onrender.com' }}
+      - name: Build release APKs (user + admin flavors)
+        env:
+          API_BASE_URL: ${{ github.event.inputs.api_base_url || 'https://skardu-travel-api.onrender.com' }}
+        run: |
+          flutter build apk --release --flavor user -t lib/main.dart --dart-define=API_BASE_URL=$API_BASE_URL
+          flutter build apk --release --flavor admin -t lib/main_admin.dart --dart-define=API_BASE_URL=$API_BASE_URL
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-user-release.apk dist/skardu-travel-user.apk
+          cp build/app/outputs/flutter-apk/app-admin-release.apk dist/skardu-travel-admin.apk
+          ls -l dist
       - uses: actions/upload-artifact@v4
         with:
-          name: skardu-travel-apk
-          path: mobile_app/build/app/outputs/flutter-apk/app-release.apk
-      - name: Publish APK as a GitHub Release (easy download link)
+          name: skardu-travel-apks
+          path: |
+            mobile_app/dist/skardu-travel-user.apk
+            mobile_app/dist/skardu-travel-admin.apk
+      - name: Publish both APKs as a GitHub Release (easy download links)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-build-${{ github.run_number }}
           name: Skardu Travel APK build ${{ github.run_number }}
-          files: mobile_app/build/app/outputs/flutter-apk/app-release.apk
+          body: |
+            - skardu-travel-user.apk: Skardu Travel (travelers, hosts, drivers, guides)
+            - skardu-travel-admin.apk: Skardu Admin (admin / support staff; installs next to the user app)
+          files: |
+            mobile_app/dist/skardu-travel-user.apk
+            mobile_app/dist/skardu-travel-admin.apk
           make_latest: true

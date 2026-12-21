@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
 
 import '../controllers/offers_store.dart';
@@ -50,7 +51,7 @@ class _OffersPageState extends State<OffersPage> {
             final list = store.offers.where((o) => o.isLive && (_type == null || o.targetType == _type)).toList();
             if (list.isEmpty) return EmptyView(message: 'no_offers'.tr, icon: Icons.local_offer_outlined);
             return RefreshIndicator(
-              onRefresh: store.load,
+              onRefresh: () => ApiCache.forceNetwork(store.load),
               child: ListView.builder(
                 padding: const EdgeInsets.all(12),
                 itemCount: list.length,

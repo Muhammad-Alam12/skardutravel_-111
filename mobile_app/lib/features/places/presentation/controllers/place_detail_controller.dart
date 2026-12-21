@@ -36,18 +36,27 @@ class PlaceDetailController extends GetxController {
       place.value = a;
       _loadExtras(a);
     }
-    final id = a is Place ? a.id : (a is int ? a : 0);
-    if (id > 0) {
-      _getPlace(id).then((r) => r.fold((f) {
-            if (place.value == null) error.value = f.message;
-          }, (p) {
-            final first = place.value == null;
-            place.value = p;
-            if (first) _loadExtras(p);
-          }));
-    } else if (place.value == null) {
-      error.value = 'Place not found';
+    _id = a is Place ? a.id : (a is int ? a : 0);
+    load();
+  }
+
+  int _id = 0;
+
+  /// (Re)loads the place; extras (season, weather, posts) load once it is known.
+  Future<void> load() async {
+    if (_id <= 0) {
+      if (place.value == null) error.value = 'Place not found';
+      return;
     }
+    error.value = null;
+    final r = await _getPlace(_id);
+    r.fold((f) {
+      if (place.value == null) error.value = f.message;
+    }, (p) {
+      final first = place.value == null;
+      place.value = p;
+      if (first) _loadExtras(p);
+    });
   }
 
   void _loadExtras(Place p) {

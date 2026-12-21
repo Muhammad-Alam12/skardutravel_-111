@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/app_network_image.dart';
@@ -29,7 +30,7 @@ class HostHotelsPage extends GetView<HostHotelsController> {
           return const EmptyView(message: 'No hotels yet. Add your first property.', icon: Icons.hotel_outlined);
         }
         return RefreshIndicator(
-          onRefresh: controller.load,
+          onRefresh: () => ApiCache.forceNetwork(controller.load),
           child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
             itemCount: controller.hotels.length,
@@ -47,6 +48,8 @@ class HostHotelsPage extends GetView<HostHotelsController> {
                           Text(h.name, style: Theme.of(context).textTheme.titleMedium),
                           Text('${h.type} · ${h.city ?? ''} · ${h.rooms.length} room type(s)'),
                           if (h.fromPrice != null) Text('from ${Fmt.pkr(h.fromPrice!)}'),
+                          // pending / rejected listings are not visible to travelers yet
+                          if (h.approval != 'approved') ...[const SizedBox(height: 4), StatusChip(h.approval)],
                         ]),
                       ),
                     ]),

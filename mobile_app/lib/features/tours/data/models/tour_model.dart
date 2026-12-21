@@ -19,6 +19,7 @@ class TourModel extends Tour {
     super.ratingCount,
     super.trekId,
     super.badges,
+    super.approval,
   });
 
   factory TourModel.fromJson(Map<String, dynamic> j) => TourModel(
@@ -37,6 +38,7 @@ class TourModel extends Tour {
         ratingCount: asInt(j['rating_count']),
         trekId: asIntOrNull(j['trek_id']),
         badges: asStringList(j['badges']),
+        approval: asString(j['approval'], 'approved'),
       );
 
   Map<String, dynamic> toJson() => {
@@ -55,6 +57,7 @@ class TourModel extends Tour {
         'rating_count': ratingCount,
         'trek_id': trekId,
         'badges': badges,
+        'approval': approval,
       };
 }
 

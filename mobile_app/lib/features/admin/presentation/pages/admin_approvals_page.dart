@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/core/widgets/app_network_image.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
 
@@ -62,12 +63,12 @@ class _QueueState extends State<_Queue> {
       }
       if (list.isEmpty) {
         return RefreshIndicator(
-          onRefresh: () => controller.load(kind),
+          onRefresh: () => ApiCache.forceNetwork(() => controller.load(kind)),
           child: ListView(children: [EmptyView(message: 'nothing_pending'.tr, icon: Icons.done_all)]),
         );
       }
       return RefreshIndicator(
-        onRefresh: () => controller.load(kind),
+        onRefresh: () => ApiCache.forceNetwork(() => controller.load(kind)),
         child: ListView.builder(
           padding: const EdgeInsets.all(12),
           itemCount: list.length,

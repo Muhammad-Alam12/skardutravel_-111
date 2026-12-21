@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/widgets/simple_markdown.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
@@ -37,20 +38,24 @@ class GuidesPage extends GetView<GuidesController> {
             ]),
           ),
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(12),
-              itemCount: list.length,
-              itemBuilder: (_, i) {
-                final g = list[i];
-                return Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.article_outlined),
-                    title: Text(g.title),
-                    subtitle: Text(g.category.replaceAll('_', ' ')),
-                    onTap: () => Get.toNamed(Routes.guideDetail, arguments: g),
-                  ),
-                );
-              },
+            child: RefreshIndicator(
+              onRefresh: () => ApiCache.forceNetwork(controller.load),
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(12),
+                itemCount: list.length,
+                itemBuilder: (_, i) {
+                  final g = list[i];
+                  return Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.article_outlined),
+                      title: Text(g.title),
+                      subtitle: Text(g.category.replaceAll('_', ' ')),
+                      onTap: () => Get.toNamed(Routes.guideDetail, arguments: g),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ]);
@@ -69,7 +74,9 @@ class GuideDetailPage extends GetView<GuideDetailController> {
       return Scaffold(
         appBar: AppBar(title: Text(g?.title ?? 'guides'.tr)),
         body: g == null
-            ? (controller.error.value != null ? ErrorView(message: controller.error.value!) : const LoadingView())
+            ? (controller.error.value != null
+                ? ErrorView(message: controller.error.value!, onRetry: controller.load)
+                : const LoadingView())
             : SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
                 child: g.body.isEmpty ? const Text('Loading...') : SimpleMarkdown(g.body),

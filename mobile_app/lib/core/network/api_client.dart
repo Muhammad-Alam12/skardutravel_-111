@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../error/exceptions.dart';
 import '../storage/local_storage.dart';
+import 'api_cache.dart';
 
 /// Backend location: the hosted API by default.
 /// Override at build time, e.g. for a local server (Android emulator reaches the host at 10.0.2.2):
@@ -112,8 +113,9 @@ class AuthInterceptor extends Interceptor {
 
 /// Single HTTP entry point. Returns decoded JSON or throws [ServerException]/[NetworkException].
 class ApiClient {
-  ApiClient(LocalStorage storage, {Dio? dio, UnauthorizedCallback? onUnauthorized})
-      : dio = dio ??
+  ApiClient(LocalStorage storage, {Dio? dio, UnauthorizedCallback? onUnauthorized, ApiCache? cache})
+      : cache = cache ?? ApiCache(storage: storage),
+        dio = dio ??
             Dio(BaseOptions(
               baseUrl: ApiConfig.apiUrl,
               // generous: the free server can take ~50 s to wake up
@@ -124,19 +126,37 @@ class ApiClient {
             )) {
     this.dio.interceptors.add(AuthInterceptor(storage, onUnauthorized: onUnauthorized));
     this.dio.interceptors.add(ServerWaking());
+    this.cache.isClientError = (e) {
+      final code = e is ServerException ? e.statusCode : null;
+      return code != null && code >= 400 && code < 500;
+    };
   }
 
   final Dio dio;
 
-  Future<dynamic> get(String path, {Map<String, dynamic>? query}) =>
-      _send(() => dio.get(path, queryParameters: _clean(query)));
+  /// GET answers cache (see [ApiCache]): instant screens, slow-server fallback.
+  final ApiCache cache;
+
+  Future<dynamic> get(String path, {Map<String, dynamic>? query}) {
+    final q = _clean(query);
+    return cache.get(path, q, () => _send(() => dio.get(path, queryParameters: q)));
+  }
+
+  /// Any write makes cached reads stale.
+  Future<dynamic> _write(Future<dynamic> Function() call) async {
+    try {
+      return await call();
+    } finally {
+      cache.invalidate();
+    }
+  }
 
   Future<dynamic> post(String path, {Object? body, Map<String, dynamic>? query}) =>
-      _send(() => dio.post(path, data: body, queryParameters: _clean(query)));
+      _write(() => _send(() => dio.post(path, data: body, queryParameters: _clean(query))));
 
-  Future<dynamic> patch(String path, {Object? body}) => _send(() => dio.patch(path, data: body));
+  Future<dynamic> patch(String path, {Object? body}) => _write(() => _send(() => dio.patch(path, data: body)));
 
-  Future<dynamic> delete(String path) => _send(() => dio.delete(path));
+  Future<dynamic> delete(String path) => _write(() => _send(() => dio.delete(path)));
 
   /// POST /uploads (multipart field `file`) -> returns the stored url.
   Future<String> upload(File file) async {

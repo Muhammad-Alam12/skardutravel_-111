@@ -23,12 +23,33 @@ class HotelListController extends GetxController {
     load();
   }
 
+  static const pageSize = 20;
+  final loadingMore = false.obs;
+  final hasMore = true.obs;
+
+  /// First page (filters changed or pull-to-refresh).
   Future<void> load() async {
     loading.value = true;
     error.value = null;
-    final r = await _getHotels(filter.value);
+    final r = await _getHotels(filter.value.page(0, limit: pageSize));
     loading.value = false;
-    r.fold((f) => error.value = f.message, hotels.assignAll);
+    r.fold((f) => error.value = f.message, (l) {
+      hotels.assignAll(l);
+      hasMore.value = l.length >= pageSize;
+    });
+  }
+
+  /// Next page while the user scrolls (lazy loading).
+  Future<void> loadMore() async {
+    if (loadingMore.value || loading.value || !hasMore.value) return;
+    loadingMore.value = true;
+    final r = await _getHotels(filter.value.page(hotels.length, limit: pageSize));
+    loadingMore.value = false;
+    r.fold((_) => hasMore.value = false, (l) {
+      final known = hotels.map((h) => h.id).toSet();
+      hotels.addAll(l.where((h) => !known.contains(h.id)));
+      hasMore.value = l.length >= pageSize;
+    });
   }
 
   void apply(HotelFilter f) {

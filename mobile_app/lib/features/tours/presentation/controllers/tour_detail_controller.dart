@@ -18,12 +18,23 @@ class TourDetailController extends GetxController {
     super.onInit();
     final a = Get.arguments;
     if (a is Tour) tour.value = a;
-    final id = a is Tour ? a.id : (a is int ? a : 0);
-    if (id > 0) {
-      _getTour(id).then((r) => r.fold((f) {
-            if (tour.value == null) error.value = f.message;
-          }, (t) => tour.value = t));
+    _id = a is Tour ? a.id : (a is int ? a : 0);
+    load();
+  }
+
+  int _id = 0;
+
+  /// (Re)loads the tour; shows an error only when nothing is on screen yet.
+  Future<void> load() async {
+    if (_id <= 0) {
+      error.value = 'Tour not found';
+      return;
     }
+    error.value = null;
+    final r = await _getTour(_id);
+    r.fold((f) {
+      if (tour.value == null) error.value = f.message;
+    }, (t) => tour.value = t);
   }
 
   void book() {

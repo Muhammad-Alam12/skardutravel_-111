@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/app_network_image.dart';
@@ -36,7 +37,7 @@ class HomePage extends GetView<HomeController> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: controller.load,
+        onRefresh: () => ApiCache.forceNetwork(controller.load),
         child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),

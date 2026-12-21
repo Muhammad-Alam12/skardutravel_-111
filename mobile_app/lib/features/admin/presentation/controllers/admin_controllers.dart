@@ -6,6 +6,7 @@ import 'package:skardu_travel/core/network/api_client.dart';
 import 'package:skardu_travel/core/usecase/usecase.dart';
 import 'package:skardu_travel/core/utils/result.dart';
 import 'package:skardu_travel/core/widgets/snack.dart';
+import 'package:skardu_travel/features/bookings/domain/entities/booking.dart';
 import 'package:skardu_travel/features/partner/presentation/controllers/editors.dart';
 import 'package:skardu_travel/features/tours/domain/entities/tour.dart';
 import 'package:skardu_travel/features/tours/domain/repositories/tours_repository.dart';
@@ -100,6 +101,9 @@ class AdminManageController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    // the admin app's drawer opens this page on a given kind (hotels, rooms, vehicles...)
+    final a = Get.arguments;
+    if (a is String && AdminKinds.managed.contains(a)) kind.value = a;
     load();
     debounce<String>(query, (_) => load(), time: const Duration(milliseconds: 400));
   }
@@ -320,4 +324,63 @@ class AdminToolsController extends GetxController {
 
   Future<bool> createEvent(Map<String, dynamic> body) => _run(_repo.createEvent(body), ok: 'Event created');
   Future<bool> createGuide(Map<String, dynamic> body) => _run(_repo.createGuide(body), ok: 'Guide published');
+}
+
+/// Safety & money: SOS alerts, disputes, partner payouts and every booking.
+class AdminOpsController extends GetxController {
+  AdminOpsController(this._repo);
+  final AdminRepository _repo;
+
+  final sos = <SosAlertInfo>[].obs;
+  final disputes = <DisputeInfo>[].obs;
+  final payouts = <PayoutRow>[].obs;
+  final bookings = <Booking>[].obs;
+  final bookingStatus = RxnString();
+  final loading = <String>{}.obs;
+  final errors = <String, String>{}.obs;
+
+  static const bookingStatuses = ['pending', 'confirmed', 'checked_in', 'completed', 'cancelled', 'rejected'];
+
+  int get openSos => sos.where((a) => a.isOpen).length;
+  int get openDisputes => disputes.where((d) => d.isOpen).length;
+  double get totalOwed => payouts.fold<double>(0, (a, p) => a + p.net);
+
+  @override
+  void onInit() {
+    super.onInit();
+    loadAll();
+  }
+
+  Future<void> loadAll() => Future.wait([loadSos(), loadDisputes(), loadPayouts(), loadBookings()]);
+
+  Future<void> _load<T>(String key, Future<Result<List<T>>> call, RxList<T> into) async {
+    loading.add(key);
+    final r = await call;
+    loading.remove(key);
+    r.fold((f) => errors[key] = f.message, (l) {
+      errors.remove(key);
+      into.assignAll(l);
+    });
+  }
+
+  Future<void> loadSos() => _load('sos', _repo.sosAlerts(), sos);
+  Future<void> loadDisputes() => _load('disputes', _repo.disputes(), disputes);
+  Future<void> loadPayouts() => _load('payouts', _repo.payouts(), payouts);
+  Future<void> loadBookings() => _load('bookings', _repo.bookings(status: bookingStatus.value), bookings);
+
+  void filterBookings(String? status) {
+    bookingStatus.value = status;
+    loadBookings();
+  }
+
+  Future<void> markHandled(SosAlertInfo a) async {
+    if (await _run(_repo.markSosHandled(a.id), ok: 'Marked as handled')) loadSos();
+  }
+
+  Future<bool> resolve(DisputeInfo d, {required bool refund, required String resolution}) async {
+    final ok = await _run(_repo.resolveDispute(d.id, refund: refund, resolution: resolution),
+        ok: refund ? 'Refunded and booking cancelled' : 'Dispute resolved');
+    if (ok) loadDisputes();
+    return ok;
+  }
 }

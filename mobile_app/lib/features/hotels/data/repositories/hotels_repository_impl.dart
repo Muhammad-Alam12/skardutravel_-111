@@ -22,6 +22,7 @@ class HotelsRepositoryImpl implements HotelsRepository {
           final list = await _remote.getHotels(filter.toQuery());
           return filter.featuredOnly ? list.where((h) => h.isFeatured).toList() : list;
         } on NetworkException {
+          if (filter.offset > 0) return const <Hotel>[]; // the offline copy is served whole on page 1
           final q = filter.q?.toLowerCase() ?? '';
           final list = _cached()
               .where((h) => q.isEmpty || h.name.toLowerCase().contains(q) || (h.city ?? '').toLowerCase().contains(q))

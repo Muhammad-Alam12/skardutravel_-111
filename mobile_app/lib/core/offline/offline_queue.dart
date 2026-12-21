@@ -85,6 +85,9 @@ class OfflineQueueService extends GetxService {
     }
   }
 
+  /// After sign-out the stored queue is wiped; reflect that in the badge.
+  void reset() => pending.value = 0;
+
   @override
   void onClose() {
     _worker?.dispose();

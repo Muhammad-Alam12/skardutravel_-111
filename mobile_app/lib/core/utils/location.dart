@@ -19,6 +19,17 @@ class LocationHelper {
     }
   }
 
+  /// Last known position without waiting for a GPS fix (null when unknown or not allowed yet).
+  static Future<Position?> quick({Duration timeout = const Duration(seconds: 2)}) async {
+    try {
+      final p = await Geolocator.checkPermission();
+      if (p != LocationPermission.always && p != LocationPermission.whileInUse) return null;
+      return await Geolocator.getLastKnownPosition().timeout(timeout, onTimeout: () => null);
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<Position?> current() async {
     try {
       if (!await ensurePermission()) return await Geolocator.getLastKnownPosition();

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
-import 'package:skardu_travel/core/network/api_client.dart';
+import 'package:skardu_travel/core/widgets/app_network_image.dart';
 import 'package:skardu_travel/core/widgets/badge_chips.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
 
@@ -23,7 +23,7 @@ class ProfilePage extends GetView<ProfileController> {
           Row(children: [
             CircleAvatar(
               radius: 34,
-              backgroundImage: avatar == null || avatar.isEmpty ? null : NetworkImage(ApiConfig.resolveUrl(avatar)),
+              backgroundImage: avatar == null || avatar.isEmpty ? null : appImageProvider(avatar),
               child: avatar == null || avatar.isEmpty ? Text(u.initials, style: t.titleLarge) : null,
             ),
             const SizedBox(width: 16),

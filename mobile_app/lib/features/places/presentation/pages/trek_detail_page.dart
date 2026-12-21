@@ -21,7 +21,7 @@ class TrekDetailPage extends GetView<TrekDetailController> {
       if (t == null) {
         return Scaffold(
           appBar: AppBar(),
-          body: controller.error.value != null ? ErrorView(message: controller.error.value!) : const LoadingView(),
+          body: controller.error.value != null ? ErrorView(message: controller.error.value!, onRetry: controller.load) : const LoadingView(),
         );
       }
       return Scaffold(

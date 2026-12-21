@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/app_network_image.dart';
@@ -95,28 +96,37 @@ class ToursPage extends GetView<ToursController> {
                     ? (controller.error.value != null
                         ? ErrorView(message: controller.error.value!, onRetry: controller.load)
                         : const EmptyView(message: 'No tours found'))
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(12),
-                        itemCount: controller.tours.length,
-                        itemBuilder: (_, i) => TourCard(controller.tours[i]),
+                    : RefreshIndicator(
+                        onRefresh: () => ApiCache.forceNetwork(controller.load),
+                        child: ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(12),
+                          itemCount: controller.tours.length,
+                          itemBuilder: (_, i) => TourCard(controller.tours[i]),
+                        ),
                       ),
                 controller.treks.isEmpty
                     ? const EmptyView(message: 'No treks found')
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(12),
-                        itemCount: controller.treks.length,
-                        itemBuilder: (_, i) {
-                          final t = controller.treks[i];
-                          return Card(
-                            child: ListTile(
-                              leading: AppNetworkImage(t.cover, width: 56, height: 56),
-                              title: Text(t.name),
-                              subtitle: Text('${t.difficulty} · ${t.days} day(s)${t.maxAltitudeM != null ? ' · ${t.maxAltitudeM} m' : ''}'),
-                              trailing: t.altitudeRisk ? const Icon(Icons.warning_amber_rounded, color: Colors.orange) : null,
-                              onTap: () => _trekSheet(t),
-                            ),
-                          );
-                        },
+                    : RefreshIndicator(
+                        onRefresh: () => ApiCache.forceNetwork(controller.load),
+                        child: ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(12),
+                          itemCount: controller.treks.length,
+                          itemBuilder: (_, i) {
+                            final t = controller.treks[i];
+                            return Card(
+                              child: ListTile(
+                                leading: AppNetworkImage(t.cover, width: 56, height: 56),
+                                title: Text(t.name),
+                                subtitle: Text(
+                                    '${t.difficulty} · ${t.days} day(s)${t.maxAltitudeM != null ? ' · ${t.maxAltitudeM} m' : ''}'),
+                                trailing: t.altitudeRisk ? const Icon(Icons.warning_amber_rounded, color: Colors.orange) : null,
+                                onTap: () => _trekSheet(t),
+                              ),
+                            );
+                          },
+                        ),
                       ),
               ]);
             }),

@@ -63,11 +63,22 @@ class GuideDetailController extends GetxController {
     super.onInit();
     final a = Get.arguments;
     if (a is InfoGuide) guide.value = a;
-    final slug = a is InfoGuide ? a.slug : a?.toString() ?? '';
-    if (slug.isEmpty) return;
-    _guide(slug).then((r) => r.fold((f) {
-          if (guide.value == null) error.value = f.message;
-        }, (g) => guide.value = g));
+    _slug = a is InfoGuide ? a.slug : a?.toString() ?? '';
+    load();
+  }
+
+  String _slug = '';
+
+  Future<void> load() async {
+    if (_slug.isEmpty) {
+      error.value = 'Guide not found';
+      return;
+    }
+    error.value = null;
+    final r = await _guide(_slug);
+    r.fold((f) {
+      if (guide.value == null) error.value = f.message;
+    }, (g) => guide.value = g);
   }
 }
 

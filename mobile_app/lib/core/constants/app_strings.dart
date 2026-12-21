@@ -2,6 +2,7 @@
 class AppStrings {
   AppStrings._();
   static const appName = 'Skardu Travel';
+  static const adminAppName = 'Skardu Travel Admin';
   static const tagline = 'Explore Gilgit-Baltistan';
   static const offline = 'You are offline. Showing saved data.';
   static const queuedBooking = 'You are offline. Your booking is saved and will be sent when you are back online.';

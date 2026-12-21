@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
 
@@ -37,7 +38,7 @@ class FavoritesPage extends GetView<FavoritesListController> {
           return const EmptyView(message: 'Tap the heart on a hotel, tour or place to save it here', icon: Icons.favorite_border);
         }
         return RefreshIndicator(
-          onRefresh: controller.load,
+          onRefresh: () => ApiCache.forceNetwork(controller.load),
           child: ListView.builder(
             padding: const EdgeInsets.all(12),
             itemCount: controller.items.length,

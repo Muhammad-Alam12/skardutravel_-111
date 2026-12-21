@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/utils/json.dart';
@@ -24,7 +25,7 @@ class NotificationsPage extends GetView<NotificationsController> {
         }
         if (controller.items.isEmpty) return const EmptyView(message: 'No notifications', icon: Icons.notifications_none);
         return RefreshIndicator(
-          onRefresh: controller.load,
+          onRefresh: () => ApiCache.forceNetwork(controller.load),
           child: ListView.separated(
             itemCount: controller.items.length,
             separatorBuilder: (_, __) => const Divider(height: 1),

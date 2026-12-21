@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/app_network_image.dart';
@@ -27,7 +28,7 @@ class GuideToursPage extends GetView<GuideToursController> {
         }
         if (controller.tours.isEmpty) return const EmptyView(message: 'No tours yet. Publish your first one.', icon: Icons.tour_outlined);
         return RefreshIndicator(
-          onRefresh: controller.load,
+          onRefresh: () => ApiCache.forceNetwork(controller.load),
           child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
             itemCount: controller.tours.length,
@@ -42,6 +43,8 @@ class GuideToursPage extends GetView<GuideToursController> {
                     trailing: const Icon(Icons.edit_outlined),
                     onTap: () => Get.toNamed(Routes.tourForm, arguments: t),
                   ),
+                  if (t.approval != 'approved')
+                    Padding(padding: const EdgeInsets.fromLTRB(16, 0, 12, 4), child: StatusChip(t.approval)),
                   Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 8), child: BadgeChips(t.badges)),
                 ]),
               );

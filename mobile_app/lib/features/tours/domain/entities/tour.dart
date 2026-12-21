@@ -15,6 +15,9 @@ class Tour {
   final int? trekId;
   final List<String> badges;
 
+  /// pending | approved | rejected (only "approved" tours are listed for travelers).
+  final String approval;
+
   const Tour({
     required this.id,
     required this.title,
@@ -31,6 +34,7 @@ class Tour {
     this.ratingCount = 0,
     this.trekId,
     this.badges = const [],
+    this.approval = 'approved',
   });
 
   String? get cover => photos.isEmpty ? null : photos.first;

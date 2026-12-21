@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/app_network_image.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
@@ -82,7 +83,7 @@ class LostFoundPage extends GetView<LostFoundController> {
         }
         if (controller.items.isEmpty) return const EmptyView(message: 'Nothing reported. Lost something? Post it here.', icon: Icons.search_off);
         return RefreshIndicator(
-          onRefresh: controller.load,
+          onRefresh: () => ApiCache.forceNetwork(controller.load),
           child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
             itemCount: controller.items.length,

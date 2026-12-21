@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
+import 'package:skardu_travel/app/flavor.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
+import 'package:skardu_travel/core/widgets/admin_badge.dart';
+import 'package:skardu_travel/features/auth/presentation/controllers/session_controller.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
 
 import '../controllers/admin_controllers.dart';
+import '../widgets/admin_drawer.dart';
 
 /// Admin panel home: key numbers and the way into every admin tool.
 class AdminHomePage extends GetView<AdminDashboardController> {
@@ -46,10 +51,26 @@ class AdminHomePage extends GetView<AdminDashboardController> {
             },
           ),
         );
+    final adminApp = AppFlavor.isAdmin;
     return Scaffold(
-      appBar: AppBar(title: Text('admin_panel'.tr), actions: [IconButton(onPressed: controller.load, icon: const Icon(Icons.refresh))]),
+      // the admin app opens here: drawer with every tool and log out
+      drawer: adminApp ? const AdminDrawer() : null,
+      appBar: AppBar(
+        title: adminApp
+            ? Row(children: [Text('admin_panel'.tr), const SizedBox(width: 8), const AdminBadge()])
+            : Text('admin_panel'.tr),
+        actions: [
+          IconButton(onPressed: controller.load, icon: const Icon(Icons.refresh)),
+          if (adminApp)
+            IconButton(
+              tooltip: 'logout'.tr,
+              onPressed: () => Get.find<SessionController>().logout(),
+              icon: const Icon(Icons.logout),
+            ),
+        ],
+      ),
       body: RefreshIndicator(
-        onRefresh: controller.load,
+        onRefresh: () => ApiCache.forceNetwork(controller.load),
         child: Obx(() {
           final d = controller.dashboard.value;
           if (d == null && controller.loading.value) return const LoadingView();

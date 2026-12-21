@@ -1,3 +1,5 @@
+import 'package:skardu_travel/features/bookings/data/models/booking_model.dart';
+import 'package:skardu_travel/features/bookings/domain/entities/booking.dart';
 import 'package:skardu_travel/core/utils/json.dart';
 import 'package:skardu_travel/core/utils/result.dart';
 
@@ -86,4 +88,25 @@ class AdminRepositoryImpl implements AdminRepository {
 
   @override
   Future<Result<void>> createGuide(Map<String, dynamic> body) => guard(() => _remote.createGuide(body));
+
+  @override
+  Future<Result<List<SosAlertInfo>>> sosAlerts() => guard(() async => (await _remote.sos()).map(SosAlertInfo.fromJson).toList());
+
+  @override
+  Future<Result<void>> markSosHandled(int id) => guard(() => _remote.sosHandled(id));
+
+  @override
+  Future<Result<List<DisputeInfo>>> disputes() =>
+      guard(() async => (await _remote.disputes()).map(DisputeInfo.fromJson).toList());
+
+  @override
+  Future<Result<DisputeInfo>> resolveDispute(int id, {required bool refund, required String resolution}) =>
+      guard(() async => DisputeInfo.fromJson(await _remote.resolveDispute(id, refund ? 'refunded' : 'resolved', resolution)));
+
+  @override
+  Future<Result<List<PayoutRow>>> payouts() => guard(() async => (await _remote.payouts()).map(PayoutRow.fromJson).toList());
+
+  @override
+  Future<Result<List<Booking>>> bookings({String? status}) =>
+      guard(() async => (await _remote.bookings(status: status)).map(BookingModel.fromJson).toList());
 }

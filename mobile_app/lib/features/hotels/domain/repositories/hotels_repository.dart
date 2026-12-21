@@ -20,6 +20,10 @@ class HotelFilter {
   final String? sort; // price|rating|distance
   final bool featuredOnly;
 
+  /// Paging (the server returns at most [limit] hotels per call).
+  final int limit;
+  final int offset;
+
   const HotelFilter({
     this.q,
     this.city,
@@ -36,6 +40,8 @@ class HotelFilter {
     this.freeCancellation = false,
     this.sort,
     this.featuredOnly = false,
+    this.limit = 50,
+    this.offset = 0,
   });
 
   Map<String, dynamic> toQuery() => {
@@ -53,7 +59,30 @@ class HotelFilter {
         'amenity': amenity,
         'free_cancellation': freeCancellation ? true : null,
         'sort': sort,
+        'limit': limit,
+        if (offset > 0) 'offset': offset,
       };
+
+  /// The same search, one page further.
+  HotelFilter page(int offset, {int? limit}) => HotelFilter(
+        q: q,
+        city: city,
+        regionId: regionId,
+        lat: lat,
+        lng: lng,
+        radiusKm: radiusKm,
+        checkIn: checkIn,
+        checkOut: checkOut,
+        guests: guests,
+        minPrice: minPrice,
+        maxPrice: maxPrice,
+        amenity: amenity,
+        freeCancellation: freeCancellation,
+        sort: sort,
+        featuredOnly: featuredOnly,
+        limit: limit ?? this.limit,
+        offset: offset,
+      );
 
   HotelFilter copyWith({
     String? q,
@@ -84,6 +113,7 @@ class HotelFilter {
         freeCancellation: freeCancellation ?? this.freeCancellation,
         sort: sort ?? this.sort,
         featuredOnly: featuredOnly,
+        limit: limit,
       );
 }
 

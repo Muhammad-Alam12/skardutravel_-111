@@ -41,4 +41,14 @@ class AdminRemoteDataSource {
   Future<Map<String, dynamic>> broadcast(Map<String, dynamic> body) async => asMap(await _api.post('/admin/notify', body: body));
   Future<void> createEvent(Map<String, dynamic> body) async => _api.post('/admin/events', body: body);
   Future<void> createGuide(Map<String, dynamic> body) async => _api.post('/admin/guides', body: body);
+
+  // safety & money
+  Future<List<Map<String, dynamic>>> sos() async => asMapList(await _api.get('/admin/sos'));
+  Future<void> sosHandled(int id) async => _api.post('/admin/sos/$id/handled');
+  Future<List<Map<String, dynamic>>> disputes() async => asMapList(await _api.get('/admin/disputes'));
+  Future<Map<String, dynamic>> resolveDispute(int id, String status, String resolution) async =>
+      asMap(await _api.post('/admin/disputes/$id/resolve', body: {'status': status, 'resolution': resolution}));
+  Future<List<Map<String, dynamic>>> payouts() async => asMapList(await _api.get('/admin/reports/payouts'));
+  Future<List<Map<String, dynamic>>> bookings({String? status}) async =>
+      asMapList(await _api.get('/admin/bookings', query: {'status': status}));
 }

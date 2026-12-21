@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
@@ -22,7 +24,7 @@ class BookingDetailPage extends GetView<BookingDetailController> {
           return controller.error.value != null ? ErrorView(message: controller.error.value!) : const LoadingView();
         }
         return RefreshIndicator(
-          onRefresh: controller.refreshBooking,
+          onRefresh: () => ApiCache.forceNetwork(controller.refreshBooking),
           child: ListView(padding: const EdgeInsets.all(16), children: [
             Text(b.title, style: t.titleLarge),
             const SizedBox(height: 8),
@@ -60,6 +62,15 @@ class BookingDetailPage extends GetView<BookingDetailController> {
             if (b.amount > 0) _info('Amount', Fmt.pkr(b.amount)),
             if (b.discount > 0) _info('Discount', Fmt.pkr(b.discount)),
             _info('Payment', b.paymentMethod.replaceAll('_', ' ')),
+            if (b.partnerName != null) _info('Partner', b.partnerName!),
+            if (b.partnerPhone != null)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.call),
+                title: Text(b.partnerPhone!),
+                subtitle: const Text('Call the partner'),
+                onTap: () => launchUrl(Uri(scheme: 'tel', path: b.partnerPhone)),
+              ),
             const SizedBox(height: 16),
             if (b.needsPaymentProof)
               FilledButton.tonalIcon(

@@ -18,6 +18,7 @@ class AdminBinding extends Bindings {
     Get.lazyPut(() => AdminManageController(repo), fenix: true);
     Get.lazyPut(() => AdminUsersController(repo), fenix: true);
     Get.lazyPut(() => AdminToolsController(repo, SendBroadcast(repo)), fenix: true);
+    Get.lazyPut(() => AdminOpsController(repo), fenix: true);
     Get.lazyPut<HotelEditor>(() => AdminHotelEditor(repo, Get.find<ApiClient>()), tag: adminEditorTag, fenix: true);
     Get.lazyPut<TourEditor>(() => AdminTourEditor(repo, Get.find<ToursRepository>()), tag: adminEditorTag, fenix: true);
   }

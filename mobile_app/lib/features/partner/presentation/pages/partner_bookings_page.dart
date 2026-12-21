@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/network/api_client.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
@@ -45,7 +46,7 @@ class PartnerBookingsPage extends GetView<PartnerBookingsController> {
             final list = controller.visible;
             if (list.isEmpty) return const EmptyView(message: 'No bookings here', icon: Icons.inbox_outlined);
             return RefreshIndicator(
-              onRefresh: controller.load,
+              onRefresh: () => ApiCache.forceNetwork(controller.load),
               child: ListView.builder(
                 padding: const EdgeInsets.all(12),
                 itemCount: list.length,
