@@ -57,6 +57,7 @@ import 'package:skardu_travel/features/offers/data/repositories/offers_repositor
 import 'package:skardu_travel/features/offers/domain/entities/offer.dart';
 import 'package:skardu_travel/features/partner/data/datasources/partner_remote_data_source.dart';
 import 'package:skardu_travel/features/partner/data/repositories/partner_repository_impl.dart';
+import 'package:skardu_travel/features/partner/presentation/controllers/partner_reviews_controller.dart';
 import 'package:skardu_travel/features/places/data/datasources/places_remote_data_source.dart';
 import 'package:skardu_travel/features/places/data/repositories/places_repository_impl.dart';
 import 'package:skardu_travel/features/planner/data/datasources/planner_remote_data_source.dart';
@@ -519,6 +520,62 @@ void main() {
     });
 
     // ------------------------------------------------------------ tours/treks
+    test('host: room availability calendar (booked / blocked) and reviews inbox with reply', () async {
+      final day = DateTime.now().add(Duration(days: 120 + stamp % 30));
+      final start = DateTime(day.year, day.month, day.day);
+      final before = ok(await host.hotels.roomCalendar(newRoom.id, start, 3), 'calendar');
+      expect(before.length, 3);
+      expect(before.first.day, start);
+      expect(before.first.quantity, 2);
+      expect(before.first.blocked, 0);
+      ok(await host.hotels.blockRoom(newRoom.id, [start], 1), 'block one');
+      final blocked = ok(await host.hotels.roomCalendar(newRoom.id, start, 3), 'calendar after block').first;
+      expect(blocked.blocked, 1);
+      expect(blocked.available, 1);
+      ok(await host.hotels.blockRoom(newRoom.id, [start], 0), 'reopen');
+      expect(ok(await host.hotels.roomCalendar(newRoom.id, start, 1), 'calendar after reopen').first.blocked, 0);
+      expect((await host2.hotels.blockRoom(newRoom.id, [start], 1)).isErr, isTrue, reason: 'another host cannot block my room');
+
+      // a booked night shows up as booked on the demo hotel's room
+      final hotel = ok(await traveler.hotels.getHotels(const HotelFilter()), 'hotels').firstWhere((h) => h.mealPlans.isNotEmpty);
+      final room = ok(await traveler.hotels.getHotel(hotel.id), 'hotel').rooms.first;
+      final night = DateTime.now().add(Duration(days: 330 + stamp % 20));
+      final b = ok(
+          await traveler.bookings.create(CreateBookingParams(
+            type: 'hotel',
+            title: hotel.name,
+            roomId: room.id,
+            roomsCount: 1,
+            checkIn: night,
+            checkOut: night.add(const Duration(days: 1)),
+            guests: 1,
+            paymentMethod: 'cash',
+            clientRef: newClientRef(),
+          )),
+          'booking for calendar');
+      final cal = ok(await host.hotels.roomCalendar(room.id, DateTime(night.year, night.month, night.day), 1), 'calendar booked');
+      expect(cal.single.booked, greaterThanOrEqualTo(1));
+      ok(await traveler.bookings.cancel(b.id), 'cancel calendar booking');
+
+      // reviews inbox (controller over the real repositories)
+      final hostId = ok(await host.auth.me(), 'host me').id;
+      final inbox = PartnerReviewsController(host.feedback, role: 'host', userId: hostId, hotels: host.hotels);
+      await inbox.loadTargets();
+      expect(inbox.targets.map((t) => t.id), contains(hotel.id));
+      await inbox.select(inbox.targets.firstWhere((t) => t.id == hotel.id));
+      final review = inbox.reviews.firstWhere((r) => r.comment == 'Lovely stay (e2e)');
+      expect(await inbox.reply(review, 'Come back in spring! $stamp'), isTrue);
+      final again = ok(await traveler.feedback.reviews('hotel', hotel.id), 'reviews after reply');
+      expect(again.firstWhere((r) => r.id == review.id).reply, 'Come back in spring! $stamp');
+      expect((await traveler.feedback.reply(review.id, 'not mine')).isErr, isTrue, reason: 'only the partner replies');
+
+      final guideId = ok(await guide.auth.me(), 'guide me').id;
+      final guideInbox = PartnerReviewsController(guide.feedback, role: 'guide', userId: guideId, tours: guide.tours);
+      await guideInbox.loadTargets();
+      expect(guideInbox.targets, isNotEmpty);
+      expect(guideInbox.targets.every((t) => t.type == 'tour'), isTrue);
+    });
+
     test('tours & treks: list, detail, guide tours CRUD, tour booking', () async {
       final treks = ok(await traveler.tours.treks(), 'treks');
       expect(treks, isNotEmpty);
@@ -1038,6 +1095,57 @@ void main() {
           'create guide');
       final guide = ok(await traveler.extras.guide('e2e-$stamp'), 'read guide');
       expect(guide.body, contains('Hi'));
+    });
+
+    test('safety & money: report a problem -> dispute resolve, SOS handled, payouts mark paid, all bookings', () async {
+      // traveler reports a problem on the completed hotel stay and sees its status
+      expect((await traveler.bookings.reportProblem(hotelBooking.id, ' ')).isErr, isTrue, reason: 'empty reason refused');
+      final report = ok(await traveler.bookings.reportProblem(hotelBooking.id, 'Heater broken (e2e $stamp)'), 'report problem');
+      expect(report.status, 'open');
+      expect((await traveler.bookings.reportProblem(hotelBooking.id, 'again')).isErr, isTrue, reason: 'one open report per booking');
+      expect(ok(await traveler.bookings.problemReports(hotelBooking.id), 'my reports').first.id, report.id);
+
+      final disputes = ok(await admin.admin.disputes(), 'disputes');
+      final d = disputes.firstWhere((x) => x.id == report.id);
+      expect(d.bookingCode, hotelBooking.code);
+      expect(d.raisedByName, isNotEmpty);
+      expect(d.isOpen, isTrue);
+      final resolved = ok(await support.admin.resolveDispute(d.id, refund: false, resolution: 'Technician sent'), 'resolve');
+      expect(resolved.status, 'resolved');
+      final seen = ok(await traveler.bookings.problemReports(hotelBooking.id), 'reports after resolve').first;
+      expect(seen.status, 'resolved');
+      expect(seen.resolution, 'Technician sent');
+
+      // SOS from the earlier test
+      final sos = ok(await admin.admin.sosAlerts(), 'sos list');
+      final mine = sos.firstWhere((a) => a.userId == travelerUser.id && a.isOpen);
+      expect(mine.lat, closeTo(35.3, 0.001));
+      expect(mine.userName, isNotEmpty);
+      ok(await support.admin.markSosHandled(mine.id), 'sos handled');
+      expect(ok(await admin.admin.sosAlerts(), 'sos again').firstWhere((a) => a.id == mine.id).status, 'handled');
+
+      // payouts: the host is owed for the completed stay; mark paid removes the row
+      final hostId = hotelBooking.partnerId!;
+      final owed = ok(await admin.admin.payouts(), 'payouts').where((p) => p.partnerId == hostId).toList();
+      expect(owed, isNotEmpty);
+      expect(owed.single.net, closeTo(owed.single.gross - owed.single.commission, 0.01));
+      final paid = ok(await admin.admin.markPayoutPaid(hostId, note: 'e2e $stamp'), 'mark paid');
+      expect(paid, closeTo(owed.single.net, 0.01));
+      expect(ok(await admin.admin.payouts(), 'payouts after').any((p) => p.partnerId == hostId), isFalse);
+      expect((await admin.admin.markPayoutPaid(hostId)).isErr, isTrue, reason: 'nothing left to pay');
+      expect((await support.admin.markPayoutPaid(hostId)).isErr, isTrue, reason: 'support cannot pay out');
+
+      // all bookings, filtered
+      final all = ok(await admin.admin.bookings(), 'all bookings');
+      expect(all.any((b) => b.id == hotelBooking.id), isTrue);
+      final completed = ok(await admin.admin.bookings(status: 'completed'), 'completed bookings');
+      expect(completed, isNotEmpty);
+      expect(completed.every((b) => b.status == 'completed'), isTrue);
+
+      // analytics per day for the charts
+      final a = ok(await admin.admin.analytics(), 'analytics');
+      expect(a.byDay.length, 30);
+      expect(a.byDay.last.bookings, greaterThan(0));
     });
 
     test('session: expired / bad token reports 401 (app sends the user to login)', () async {

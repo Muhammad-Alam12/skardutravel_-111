@@ -320,10 +320,23 @@ def mark_paid(booking_id: int, user: User = Depends(current_user), db: Session =
 @router.post("/disputes", status_code=201)
 def open_dispute(data: DisputeIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     b = _get_for(db, data.booking_id, user)
-    d = Dispute(booking_id=b.id, raised_by_id=user.id, reason=data.reason)
+    if not data.reason.strip():
+        raise HTTPException(400, "Tell us what went wrong")
+    if db.scalar(select(Dispute).where(Dispute.booking_id == b.id, Dispute.raised_by_id == user.id,
+                                       Dispute.status == "open")):
+        raise HTTPException(400, "You already reported a problem with this booking")
+    d = Dispute(booking_id=b.id, raised_by_id=user.id, reason=data.reason.strip())
     db.add(d)
     db.commit()
     return to_dict(d)
+
+
+@router.get("/bookings/{booking_id}/disputes")
+def booking_disputes(booking_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Problems reported on this booking and how support answered."""
+    b = _get_for(db, booking_id, user)
+    return [to_dict(d) for d in db.scalars(select(Dispute).where(Dispute.booking_id == b.id)
+                                           .order_by(Dispute.created_at.desc()))]
 
 
 @router.get("/partner/earnings")

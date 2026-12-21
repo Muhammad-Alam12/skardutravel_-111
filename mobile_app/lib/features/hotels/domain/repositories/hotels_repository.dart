@@ -2,6 +2,7 @@ import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/utils/result.dart';
 
 import '../entities/hotel.dart';
+import '../entities/room_day.dart';
 
 class HotelFilter {
   final String? q;
@@ -128,4 +129,6 @@ abstract class HotelsRepository {
   Future<Result<void>> updateRoom(int roomId, Map<String, dynamic> body);
   Future<Result<void>> deleteRoom(int roomId);
   Future<Result<void>> blockRoom(int roomId, List<DateTime> days, int count);
+  /// Nights from [start] (max 90): free, booked and blocked rooms each night.
+  Future<Result<List<RoomDay>>> roomCalendar(int roomId, DateTime start, int days);
 }

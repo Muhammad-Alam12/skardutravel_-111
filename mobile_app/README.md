@@ -49,7 +49,7 @@ lib/
     home/       bottom-nav shell + home tab (search bar, road banner, tools grid, featured hotels, nearby places)
     search/     global search (/search, /search/trending, recent searches, offline search over /sync data)
     hotels/     list with filters, detail with rooms/availability
-    bookings/   booking form (promo, payment method), trips tab, booking detail with QR
+    bookings/   booking form (promo, payment method), trips tab, booking detail with QR and "Report a problem"
     rides/      fixed routes, ride requests & fare offers, driver mode (online toggle, vehicles, routes)
     tours/      guided tours, altitude warning
     places/     place detail (photos, best months, weather, traveler posts, directions), treks list/detail
@@ -58,16 +58,17 @@ lib/
     feedback/   reviews, favorites
     messaging/  booking chat (REST + websocket + offline queue), notifications
     profile/    profile tab, edit profile, language & dark mode, referral share, favorites, partner info
-    partner/    host hotels/rooms/blocked dates, incoming bookings, QR check-in (+ SMS fallback), earnings, guide tours
+    partner/    host hotels/rooms, room availability calendar, reviews & replies, incoming bookings,
+                QR check-in (+ SMS fallback), earnings, guide tours
     planner/    trip planner: days, members, expenses, split
     extras/     weather, emergency + SOS, live trip share, guides, budget, packing, fuel stops, events,
                 phrasebook, lost & found
     my_places/  "Add a place" (photos, map pin, entry fee, hours) and "My places" with review status
     offers/     live deals (Offers page, home strip, badges), partner/admin "My offers" with target picker
     rentals/    "Rent a car" list with filters, detail with date range + total, shared vehicle form
-    admin/      admin & support panel: dashboard, analytics, approvals, manage listings, users, promo codes,
-                broadcast, events & guides
-test/            unit + widget tests (no network)
+    admin/      admin & support panel: dashboard, analytics charts (fl_chart), approvals, manage listings, users,
+                promo codes, broadcast, events & guides, safety & money (SOS alerts, disputes, payouts, all bookings)
+test/            unit + widget tests (no network); test/e2e/ = live API suite (skipped unless E2E_BASE_URL is set)
 ```
 
 ## Features
@@ -101,12 +102,27 @@ test/            unit + widget tests (no network)
   approval queues (hotels, vehicles, tours, places, road reports, posts), manage every listing (search, create, edit,
   delete; add/edit rooms; fixed routes), users (role, verification, block, create, delete), promo codes, broadcast
   notifications, events and guides. The hotel, tour and vehicle forms are shared with the partner screens.
+- Admin analytics: bookings per day (last 30 days, bar chart), revenue per month (line chart), bookings by type (pie)
+  and top cities, from `GET /api/admin/analytics`.
+- Admin "Safety & money" (drawer section + dashboard tiles):
+  - SOS alerts: who, when, message, emergency contact, "Open map" (Google Maps link to the position), call,
+    "Mark handled".
+  - Disputes: problems travelers reported, with booking code and amount; resolve with a note, or refund (marks the
+    payment refunded and cancels the booking). Both sides get a notification.
+  - Payouts: what each partner is owed for completed bookings (gross, commission, net, payout account), total owed,
+    "Mark paid" with an optional transfer reference (`POST /api/admin/payouts/{partner_id}/paid`; paid bookings drop
+    out of the list).
+  - All bookings with status filter chips.
+- Report a problem: on a booking's detail the traveler describes what went wrong; it opens a dispute and the detail
+  shows its status and support's answer (one open report per booking).
 - Free hosting friendly: 60 s timeouts and a "Server is waking up, please wait…" banner while the sleeping server
   starts.
 - Profile: edit, English/Urdu toggle (persisted), dark mode, referral code sharing, favorites, loyalty points, badges.
 - Partner area by role:
-  - Host: my hotels, add/edit hotel (photos, location), room types, block dates, incoming bookings
+  - Host: my hotels, add/edit hotel (photos, location), room types, availability calendar per room (month view with
+    free / booked / blocked nights; tap days, then Block or Reopen), incoming bookings
     (confirm / reject / complete / mark paid), QR check-in scanner, earnings.
+  - Hosts, guides and drivers: Reviews & replies (reviews on each hotel / tour / their rides, reply or edit the reply).
   - Driver: driver mode (online toggle, open requests, vehicles incl. rental fields with edit/delete, fixed routes),
     bookings, earnings.
   - All partners: My offers (deals on their own listings).
@@ -116,21 +132,62 @@ test/            unit + widget tests (no network)
 
 Requirements: Flutter (stable, Dart 3.3+), Android SDK for device builds, the backend running (`../backend`).
 
+### Two apps from one code base (flavors)
+
+| flavor | entry point | app name / id | who signs in |
+|---|---|---|---|
+| `user` (default) | `lib/main.dart` | Skardu Travel, `com.skardutravel.skardu_travel` | travelers, hosts, drivers, guides |
+| `admin` | `lib/main_admin.dart` | Skardu Admin, `…skardu_travel.admin` | `admin` and `support` accounts only |
+
+Both flavors share every feature; the admin app opens on the admin dashboard with a drawer for every tool
+(approvals, manage listings, users, promo codes, broadcast, analytics, events & guides, Safety & money).
+The flavors are defined in `android/app/build.gradle.kts` (`productFlavors`) and installed side by side.
+
 ```bash
 cd mobile_app
 flutter create . --platforms android,ios --project-name skardu_travel --org com.skardutravel   # generates the platform folders (keeps our AndroidManifest.xml)
 flutter pub get
-flutter run                                               # uses the hosted API
-flutter run --dart-define=API_BASE_URL=http://PC_IP:8000  # or your own backend
+
+# run
+flutter run --flavor user  -t lib/main.dart                  # traveler / partner app (hosted API)
+flutter run --flavor admin -t lib/main_admin.dart            # admin app
+flutter run --flavor user  -t lib/main.dart --dart-define=API_BASE_URL=http://PC_IP:8000   # your own backend
+
+# release APKs (what CI does)
+flutter build apk --release --flavor user  -t lib/main.dart       --dart-define=API_BASE_URL=https://skardu-travel-api.onrender.com
+flutter build apk --release --flavor admin -t lib/main_admin.dart --dart-define=API_BASE_URL=https://skardu-travel-api.onrender.com
+# -> build/app/outputs/flutter-apk/app-user-release.apk and app-admin-release.apk
 ```
 
-- By default the app talks to `https://skardu-travel-api.onrender.com` (free plan: the first request after a quiet
-  spell can take ~50 s while the server wakes up; the app shows a banner meanwhile).
+Plain `flutter run` / `flutter build apk` use the `user` flavor (`default-flavor: user` in `pubspec.yaml`).
+
+- Live server: **https://skardu-travel-api.onrender.com** (the default `API_BASE_URL`; API docs at `/docs`).
+  Free plan: the first request after a quiet spell can take ~50 s while the server wakes up; the app shows a banner
+  meanwhile.
 - Android emulator with a local backend: `--dart-define=API_BASE_URL=http://10.0.2.2:8000`.
 - Real phone on the same Wi-Fi: use your PC's LAN IP (`ipconfig` / `ip addr`), and start the backend with `--host 0.0.0.0`.
 - Cleartext HTTP is allowed in `AndroidManifest.xml` for local testing; use HTTPS in production.
 - iOS: after `flutter create`, add `NSLocationWhenInUseUsageDescription`, `NSCameraUsageDescription` and
   `NSPhotoLibraryUsageDescription` to `ios/Runner/Info.plist`.
+
+### Demo accounts
+
+When the backend runs with `SEED_DEMO=true` (the live server does), these logins exist. Password for all of them:
+**`demo1234`**. The login screens have a "Demo accounts" helper that fills them in.
+
+| email | role |
+|---|---|
+| `traveler@demo.skardutravel.pk` | traveler (also `traveler2@…`) |
+| `host@demo.skardutravel.pk` | host (Hunza hotels) |
+| `host2@demo.skardutravel.pk` | host (Skardu hotels) |
+| `driver@demo.skardutravel.pk` | driver |
+| `driver2@demo.skardutravel.pk` | driver (jeeps) |
+| `guide@demo.skardutravel.pk` | guide |
+| `support@demo.skardutravel.pk` | support staff (admin app: read, approvals, SOS, disputes) |
+
+**Admin login:** the admin account is created from the server's `ADMIN_EMAIL` / `ADMIN_PASSWORD` environment
+variables (on Render: the service's Environment settings), so sign in to the admin app with whatever those are set to.
+For a local backend started as below that is `admin@demo.skardutravel.pk` / `admin1234`.
 
 Optional build-time settings:
 
@@ -143,7 +200,12 @@ Checks:
 
 ```bash
 flutter analyze
-flutter test
+flutter test                                    # unit + widget tests (the live API suite is skipped)
+
+# live API suite against a local backend with demo data
+cd ../backend && DATABASE_URL=sqlite:////tmp/qa.db UPLOAD_DIR=/tmp/qa_up SEED_DEMO=true \
+  ADMIN_EMAIL=admin@demo.skardutravel.pk ADMIN_PASSWORD=admin1234 uvicorn app.main:app --port 8000 &
+cd ../mobile_app && E2E_BASE_URL=http://127.0.0.1:8000 flutter test test/e2e
 ```
 
 ## Offline maps
@@ -173,7 +235,9 @@ flutter test
 2. `flutter pub get`
 3. `flutter analyze --no-fatal-infos --no-fatal-warnings` (must have zero errors)
 4. `flutter test`
-5. `flutter build apk --release --dart-define=API_BASE_URL=<input>` and uploads `app-release.apk` as an artifact.
+5. `flutter build apk --release --flavor user -t lib/main.dart` and `--flavor admin -t lib/main_admin.dart`
+   (with `--dart-define=API_BASE_URL=<input>`, default the live server) and uploads `skardu-travel-user.apk` and
+   `skardu-travel-admin.apk` as the `skardu-travel-apks` artifact.
 
 The release APK is signed with the debug key that `flutter create` sets up; configure a real keystore before
 publishing to Play Store.

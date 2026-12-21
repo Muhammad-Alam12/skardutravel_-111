@@ -324,6 +324,10 @@ class DisputeResolveIn(BaseModel):
     resolution: str
 
 
+class PayoutIn(BaseModel):
+    note: str | None = None
+
+
 # ---------- extras
 class ShareIn(BaseModel):
     booking_id: int | None = None

@@ -134,7 +134,7 @@ class PlannerDetailPage extends GetView<PlannerDetailController> {
       if (t.startDate != null)
         Text('${Fmt.date(t.startDate)} → ${Fmt.date(t.endDate)} · ${t.people} people', style: Theme.of(context).textTheme.bodySmall),
       if (t.notes != null && t.notes!.isNotEmpty) Text(t.notes!),
-      if (days.isEmpty) const EmptyView(message: 'Nothing planned yet. Add places, hotels and activities day by day.'),
+      if (days.isEmpty) const EmptyView(message: 'Nothing planned yet. Add places, hotels and activities day by day.', icon: Icons.event_note_outlined),
       for (final e in days.entries) ...[
         SectionHeader(t.startDate == null ? 'Day ${e.key}' : 'Day ${e.key} · ${Fmt.date(t.startDate!.add(Duration(days: e.key - 1)))}'),
         ...e.value.map((i) => Card(

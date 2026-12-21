@@ -123,6 +123,11 @@ class AdminHomePage extends GetView<AdminDashboardController> {
             tile(Icons.campaign_outlined, 'broadcast'.tr, Routes.adminBroadcast),
             tile(Icons.event_note_outlined, 'events_guides'.tr, Routes.adminContent),
             tile(Icons.insights_outlined, 'analytics'.tr, Routes.adminAnalytics),
+            SectionHeader('safety_money'.tr),
+            tile(Icons.sos_outlined, 'sos_alerts'.tr, Routes.adminSos, badge: d == null ? null : '${d['open_sos']}'),
+            tile(Icons.gavel_outlined, 'disputes'.tr, Routes.adminDisputes, badge: d == null ? null : '${d['open_disputes']}'),
+            tile(Icons.account_balance_wallet_outlined, 'payouts'.tr, Routes.adminPayouts),
+            tile(Icons.receipt_long_outlined, 'all_bookings'.tr, Routes.adminBookings),
             if (d != null && d.topSearches.isNotEmpty) ...[
               SectionHeader('top_searches'.tr),
               Wrap(spacing: 6, children: d.topSearches.map((e) => Chip(label: Text('${e.key} (${e.value})'))).toList()),

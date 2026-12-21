@@ -41,7 +41,14 @@ class MyOffersPage extends GetView<MyOffersController> {
         if (controller.error.value != null && controller.offers.isEmpty) {
           return ErrorView(message: controller.error.value!, onRetry: controller.load);
         }
-        if (controller.offers.isEmpty) return EmptyView(message: 'no_offers_yet'.tr, icon: Icons.local_offer_outlined);
+        if (controller.offers.isEmpty) {
+          return EmptyView(
+            message: 'no_offers_yet'.tr,
+            icon: Icons.local_offer_outlined,
+            actionLabel: 'Create an offer',
+            onAction: () => Get.toNamed(Routes.offerForm),
+          );
+        }
         return RefreshIndicator(
           onRefresh: () => ApiCache.forceNetwork(controller.load),
           child: ListView.builder(

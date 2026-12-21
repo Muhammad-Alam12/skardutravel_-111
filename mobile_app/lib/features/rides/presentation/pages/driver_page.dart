@@ -139,7 +139,7 @@ class DriverPage extends GetView<DriverController> {
             RefreshIndicator(
               onRefresh: () => ApiCache.forceNetwork(controller.loadRequests),
               child: controller.requests.isEmpty
-                  ? ListView(children: const [EmptyView(message: 'No open ride requests nearby. Pull to refresh.')])
+                  ? ListView(children: const [EmptyView(message: 'No open ride requests nearby. Pull to refresh.', icon: Icons.local_taxi_outlined)])
                   : ListView.builder(
                       padding: const EdgeInsets.all(12),
                       itemCount: controller.requests.length,
@@ -164,7 +164,7 @@ class DriverPage extends GetView<DriverController> {
             Scaffold(
               floatingActionButton: FloatingActionButton(onPressed: _vehicleForm, child: const Icon(Icons.add)),
               body: controller.vehicles.isEmpty
-                  ? const EmptyView(message: 'No vehicles yet')
+                  ? const EmptyView(message: 'No vehicles yet', icon: Icons.directions_car_outlined)
                   : ListView(
                       padding: const EdgeInsets.all(12),
                       children: controller.vehicles
@@ -196,7 +196,7 @@ class DriverPage extends GetView<DriverController> {
             Scaffold(
               floatingActionButton: FloatingActionButton(onPressed: _routeDialog, child: const Icon(Icons.add_road)),
               body: controller.routes.isEmpty
-                  ? const EmptyView(message: 'No fixed routes yet')
+                  ? const EmptyView(message: 'No fixed routes yet', icon: Icons.alt_route)
                   : ListView(
                       padding: const EdgeInsets.all(12),
                       children: controller.routes

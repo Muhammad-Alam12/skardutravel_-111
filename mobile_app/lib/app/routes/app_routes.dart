@@ -41,6 +41,8 @@ abstract class Routes {
   static const hostHotels = '/partner/hotels';
   static const hotelForm = '/partner/hotels/form';
   static const hostRooms = '/partner/hotels/rooms';
+  static const roomCalendar = '/partner/hotels/rooms/calendar';
+  static const partnerReviews = '/partner/reviews';
   static const partnerBookings = '/partner/bookings';
   static const scanCheckIn = '/partner/check-in';
   static const earnings = '/partner/earnings';
@@ -83,4 +85,8 @@ abstract class Routes {
   static const adminBroadcast = '/admin/broadcast';
   static const adminAnalytics = '/admin/analytics';
   static const adminContent = '/admin/content';
+  static const adminSos = '/admin/sos';
+  static const adminDisputes = '/admin/disputes';
+  static const adminPayouts = '/admin/payouts';
+  static const adminBookings = '/admin/bookings';
 }

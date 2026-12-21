@@ -43,5 +43,7 @@ abstract class AdminRepository {
   Future<Result<List<DisputeInfo>>> disputes();
   Future<Result<DisputeInfo>> resolveDispute(int id, {required bool refund, required String resolution});
   Future<Result<List<PayoutRow>>> payouts();
+  /// Records that everything owed to [partnerId] was sent; returns the amount paid.
+  Future<Result<double>> markPayoutPaid(int partnerId, {String? note});
   Future<Result<List<Booking>>> bookings({String? status});
 }

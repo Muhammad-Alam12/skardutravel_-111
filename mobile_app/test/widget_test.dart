@@ -9,6 +9,7 @@ import 'package:skardu_travel/app/theme/app_theme.dart';
 import 'package:skardu_travel/app/translations/app_translations.dart';
 import 'package:skardu_travel/core/widgets/badge_chips.dart';
 import 'package:skardu_travel/core/widgets/simple_markdown.dart';
+import 'package:skardu_travel/core/widgets/state_views.dart';
 import 'package:skardu_travel/features/home/presentation/widgets/tool_grid.dart';
 import 'package:skardu_travel/features/offers/domain/entities/offer.dart';
 import 'package:skardu_travel/features/offers/presentation/widgets/offer_widgets.dart';
@@ -63,9 +64,22 @@ void main() {
       Routes.addPlace, Routes.myPlaces, Routes.offers, Routes.myOffers, Routes.offerForm, Routes.rentals,
       Routes.rentalDetail, Routes.vehicleForm, Routes.admin, Routes.adminApprovals, Routes.adminManage,
       Routes.adminUsers, Routes.adminPromo, Routes.adminBroadcast, Routes.adminAnalytics, Routes.adminContent,
+      Routes.adminSos, Routes.adminDisputes, Routes.adminPayouts, Routes.adminBookings, Routes.roomCalendar,
+      Routes.partnerReviews,
     ]) {
       expect(names, contains(r), reason: r);
     }
+  });
+
+  testWidgets('empty state shows icon, message and action', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(_app(EmptyView(message: 'No hotels yet', icon: Icons.hotel_outlined, actionLabel: 'Add', onAction: () => taps++)));
+    expect(find.byIcon(Icons.hotel_outlined), findsOneWidget);
+    expect(find.text('No hotels yet'), findsOneWidget);
+    await tester.tap(find.text('Add'));
+    expect(taps, 1);
+    await tester.pumpWidget(_app(const EmptyView(message: 'Nothing')));
+    expect(find.byType(FilledButton), findsNothing);
   });
 
   testWidgets('tool grid has rent a car, offers and add place', (tester) async {

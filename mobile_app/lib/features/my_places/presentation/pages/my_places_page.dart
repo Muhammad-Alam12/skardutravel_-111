@@ -46,7 +46,12 @@ class MyPlacesPage extends GetView<MyPlacesController> {
           return ErrorView(message: controller.error.value!, onRetry: controller.load);
         }
         if (controller.places.isEmpty) {
-          return EmptyView(message: 'no_places_yet'.tr, icon: Icons.add_location_alt_outlined);
+          return EmptyView(
+            message: 'no_places_yet'.tr,
+            icon: Icons.add_location_alt_outlined,
+            actionLabel: 'add_place'.tr,
+            onAction: () => _open(Routes.addPlace),
+          );
         }
         return RefreshIndicator(
           onRefresh: () => ApiCache.forceNetwork(controller.load),

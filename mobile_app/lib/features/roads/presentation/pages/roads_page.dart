@@ -57,7 +57,7 @@ class RoadsPage extends GetView<RoadsController> {
         if (controller.error.value != null && controller.roads.isEmpty) {
           return ErrorView(message: controller.error.value!, onRetry: controller.load);
         }
-        if (controller.roads.isEmpty) return const EmptyView(message: 'No road reports yet');
+        if (controller.roads.isEmpty) return const EmptyView(message: 'No road reports yet', icon: Icons.add_road);
         return RefreshIndicator(
           onRefresh: () => ApiCache.forceNetwork(controller.load),
           child: ListView.separated(

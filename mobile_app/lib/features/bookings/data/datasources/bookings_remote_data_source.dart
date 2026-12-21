@@ -13,6 +13,8 @@ abstract class BookingsRemoteDataSource {
   Future<BookingModel> checkIn(String code);
   Future<BookingModel> paymentProof(int id, String url);
   Future<Promo> promo(String code);
+  Future<Map<String, dynamic>> openDispute(int bookingId, String reason);
+  Future<List<Map<String, dynamic>>> disputes(int bookingId);
 }
 
 class BookingsRemoteDataSourceImpl implements BookingsRemoteDataSource {
@@ -48,4 +50,11 @@ class BookingsRemoteDataSourceImpl implements BookingsRemoteDataSource {
   @override
   Future<Promo> promo(String code) async =>
       BookingModel.promoFromJson(asMap(await _api.get('/promo/${Uri.encodeComponent(code)}')));
+
+  @override
+  Future<Map<String, dynamic>> openDispute(int bookingId, String reason) async =>
+      asMap(await _api.post('/disputes', body: {'booking_id': bookingId, 'reason': reason}));
+
+  @override
+  Future<List<Map<String, dynamic>>> disputes(int bookingId) async => asMapList(await _api.get('/bookings/$bookingId/disputes'));
 }

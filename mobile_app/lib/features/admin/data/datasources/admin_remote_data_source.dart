@@ -49,6 +49,9 @@ class AdminRemoteDataSource {
   Future<Map<String, dynamic>> resolveDispute(int id, String status, String resolution) async =>
       asMap(await _api.post('/admin/disputes/$id/resolve', body: {'status': status, 'resolution': resolution}));
   Future<List<Map<String, dynamic>>> payouts() async => asMapList(await _api.get('/admin/reports/payouts'));
+  Future<Map<String, dynamic>> markPayoutPaid(int partnerId, {String? note}) async =>
+      asMap(await _api.post('/admin/payouts/$partnerId/paid', body: {'note': note}));
+  Future<List<Map<String, dynamic>>> payoutHistory() async => asMapList(await _api.get('/admin/payouts'));
   Future<List<Map<String, dynamic>>> bookings({String? status}) async =>
       asMapList(await _api.get('/admin/bookings', query: {'status': status}));
 }

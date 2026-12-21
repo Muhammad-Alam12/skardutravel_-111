@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/network/api_cache.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
 
 import '../../domain/entities/admin_entities.dart';
 import '../controllers/admin_controllers.dart';
+import '../widgets/admin_charts.dart';
 
 /// Promo codes: list and create.
 class AdminPromoPage extends StatefulWidget {
@@ -274,24 +276,69 @@ class _AdminAnalyticsPageState extends State<AdminAnalyticsPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text('analytics'.tr)),
-        body: Obx(() {
-          final a = c.analytics.value;
-          if (a == null) return c.error.value != null ? ErrorView(message: c.error.value!, onRetry: c.loadAnalytics) : const LoadingView();
-          final maxB = a.byMonth.fold<int>(1, (m, e) => e.bookings > m ? e.bookings : m);
-          return ListView(padding: const EdgeInsets.all(12), children: [
-            SectionHeader('by_month'.tr),
-            if (a.byMonth.isEmpty) Text('nothing_here'.tr),
-            ...a.byMonth.reversed.map((m) => ListTile(
-                  dense: true,
-                  title: Text(m.month),
-                  subtitle: LinearProgressIndicator(value: m.bookings / maxB),
-                  trailing: Text('${m.bookings} · ${Fmt.pkr(m.gross)}'),
-                )),
-            SectionHeader('by_type'.tr),
-            ...a.byType.entries.map((e) => ListTile(dense: true, title: Text(e.key), trailing: Text('${e.value}'))),
-            SectionHeader('top_cities'.tr),
-            ...a.topCities.map((e) => ListTile(dense: true, leading: const Icon(Icons.location_city), title: Text(e.key), trailing: Text('${e.value}'))),
-          ]);
-        }),
+        body: RefreshIndicator(
+          onRefresh: () => ApiCache.forceNetwork(c.loadAnalytics),
+          child: Obx(() {
+            final a = c.analytics.value;
+            if (a == null) {
+              return c.error.value != null ? ErrorView(message: c.error.value!, onRetry: c.loadAnalytics) : const LoadingView();
+            }
+            if (a.totalBookings == 0) {
+              return ListView(children: [
+                const SizedBox(height: 80),
+                EmptyView(icon: Icons.insights_outlined, message: 'no_bookings'.tr, actionLabel: 'refresh'.tr, onAction: c.loadAnalytics),
+              ]);
+            }
+            return ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 24), children: [
+              Row(children: [
+                Expanded(child: _Kpi(label: 'all_bookings'.tr, value: '${a.totalBookings}', icon: Icons.receipt_long)),
+                const SizedBox(width: 8),
+                Expanded(child: _Kpi(label: 'revenue'.tr, value: Fmt.pkr(a.totalGross), icon: Icons.payments_outlined)),
+              ]),
+              const SizedBox(height: 8),
+              if (a.byDay.isNotEmpty) DailyBookingsChart(title: 'by_day'.tr, days: a.byDay),
+              const SizedBox(height: 8),
+              if (a.byMonth.isNotEmpty) MonthlyRevenueChart(title: 'revenue_by_month'.tr, months: a.byMonth),
+              const SizedBox(height: 8),
+              if (a.byType.isNotEmpty) BookingsByTypeChart(title: 'by_type'.tr, byType: a.byType),
+              if (a.topCities.isNotEmpty) ...[
+                SectionHeader('top_cities'.tr),
+                Card(
+                  child: Column(children: [
+                    for (final e in a.topCities)
+                      ListTile(dense: true, leading: const Icon(Icons.location_city), title: Text(e.key), trailing: Text('${e.value}')),
+                  ]),
+                ),
+              ],
+            ]);
+          }),
+        ),
       );
+}
+
+class _Kpi extends StatelessWidget {
+  const _Kpi({required this.label, required this.value, required this.icon});
+  final String label;
+  final String value;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(children: [
+          Icon(icon, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+              Text(label, style: t.bodySmall),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/utils/validators.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
@@ -100,23 +101,34 @@ class HostRoomsPage extends GetView<HostHotelsController> {
       body: Obx(() {
         final h = controller.byId(hotelId);
         if (h == null) return controller.loading.value ? const LoadingView() : const EmptyView(message: 'Hotel not found');
-        if (h.rooms.isEmpty) return const EmptyView(message: 'No rooms yet. Add a room type with its price.', icon: Icons.bed_outlined);
+        if (h.rooms.isEmpty) {
+          return EmptyView(
+            message: 'No rooms yet. Add a room type with its price.',
+            icon: Icons.bed_outlined,
+            actionLabel: 'add_room'.tr,
+            onAction: () => _addRoom(context),
+          );
+        }
         return ListView(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
           children: h.rooms
               .map((r) => Card(
                     child: ListTile(
+                      onTap: () => Get.toNamed(Routes.roomCalendar, arguments: r),
+                      leading: const CircleAvatar(child: Icon(Icons.bed_outlined)),
                       title: Text(r.name),
                       subtitle: Text('${r.quantity} room(s) · sleeps ${r.capacity} · ${Fmt.pkr(r.pricePerNight)}/night'
                           '${r.peakPricePerNight != null ? ' · peak ${Fmt.pkr(r.peakPricePerNight!)}' : ''}'),
                       trailing: PopupMenuButton<String>(
                         onSelected: (v) {
+                          if (v == 'calendar') Get.toNamed(Routes.roomCalendar, arguments: r);
                           if (v == 'block') _block(context, r);
                           if (v == 'delete') controller.deleteRoom(r);
                         },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'block', child: Text('Block dates')),
-                          PopupMenuItem(value: 'delete', child: Text('Delete')),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(value: 'calendar', child: Text('room_calendar'.tr)),
+                          const PopupMenuItem(value: 'block', child: Text('Block a date range')),
+                          const PopupMenuItem(value: 'delete', child: Text('Delete')),
                         ],
                       ),
                     ),

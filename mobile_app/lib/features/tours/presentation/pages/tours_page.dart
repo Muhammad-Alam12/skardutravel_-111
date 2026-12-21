@@ -95,7 +95,7 @@ class ToursPage extends GetView<ToursController> {
                 controller.tours.isEmpty
                     ? (controller.error.value != null
                         ? ErrorView(message: controller.error.value!, onRetry: controller.load)
-                        : const EmptyView(message: 'No tours found'))
+                        : const EmptyView(message: 'No tours found', icon: Icons.tour_outlined))
                     : RefreshIndicator(
                         onRefresh: () => ApiCache.forceNetwork(controller.load),
                         child: ListView.builder(
@@ -106,7 +106,7 @@ class ToursPage extends GetView<ToursController> {
                         ),
                       ),
                 controller.treks.isEmpty
-                    ? const EmptyView(message: 'No treks found')
+                    ? const EmptyView(message: 'No treks found', icon: Icons.hiking)
                     : RefreshIndicator(
                         onRefresh: () => ApiCache.forceNetwork(controller.load),
                         child: ListView.builder(

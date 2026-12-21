@@ -22,6 +22,14 @@ class AdminDrawer extends StatelessWidget {
     ('kind_offers', 'offers', Icons.local_offer_outlined),
   ];
 
+  /// Entries of the "Safety & money" section: label key, route, icon.
+  static const safetyMoney = <(String, String, IconData)>[
+    ('sos_alerts', Routes.adminSos, Icons.sos_outlined),
+    ('disputes', Routes.adminDisputes, Icons.gavel_outlined),
+    ('payouts', Routes.adminPayouts, Icons.account_balance_wallet_outlined),
+    ('all_bookings', Routes.adminBookings, Icons.receipt_long_outlined),
+  ];
+
   /// Opens [route] on top of the dashboard (so the stack never grows past one page).
   static Future<void> open(String route, {Object? arguments}) async {
     Get.back(); // close the drawer
@@ -86,6 +94,12 @@ class AdminDrawer extends StatelessWidget {
           item(Icons.campaign_outlined, 'broadcast'.tr, Routes.adminBroadcast),
           item(Icons.insights_outlined, 'analytics'.tr, Routes.adminAnalytics),
           item(Icons.event_note_outlined, 'events_guides'.tr, Routes.adminContent),
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: Text('safety_money'.tr, style: Theme.of(context).textTheme.labelLarge),
+          ),
+          for (final m in safetyMoney) item(m.$3, m.$1.tr, m.$2),
           const Divider(),
           ListTile(
             leading: Icon(Icons.logout, color: scheme.error),

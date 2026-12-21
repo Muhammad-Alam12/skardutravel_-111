@@ -1,4 +1,4 @@
-/// Build-time switches that are not secrets.
+// Build-time switches that are not secrets.
 
 /// Shows the "Demo accounts" helper on the login screens (tap to fill a demo login).
 /// Turn this off for a production release.

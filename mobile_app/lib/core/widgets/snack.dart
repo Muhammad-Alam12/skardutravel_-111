@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -9,7 +11,14 @@ class Snack {
   static void error(String message) => _show(message, Colors.red.shade700);
   static void info(String message) => _show(message, Colors.blueGrey.shade700);
 
+  /// Shown on the next event-loop turn: callers often do `Snack.ok(..)` then `Get.back()` to close their
+  /// dialog, and GetX's `back()` closes an open snackbar instead of the dialog.
   static void _show(String message, Color color) {
+    if (Get.context == null) return;
+    Timer.run(() => _display(message, color));
+  }
+
+  static void _display(String message, Color color) {
     if (Get.context == null) return;
     Get.closeAllSnackbars();
     Get.rawSnackbar(

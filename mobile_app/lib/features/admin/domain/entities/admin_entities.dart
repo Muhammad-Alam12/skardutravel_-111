@@ -26,13 +26,21 @@ class AdminDashboard {
 /// GET /admin/analytics.
 class AdminAnalytics {
   final List<({String month, int bookings, double gross})> byMonth;
+  /// The last 30 days, oldest first (every day present, zeros included).
+  final List<({String day, int bookings, double gross})> byDay;
   final Map<String, int> byType;
   final List<MapEntry<String, int>> topCities;
-  const AdminAnalytics({this.byMonth = const [], this.byType = const {}, this.topCities = const []});
+  const AdminAnalytics({this.byMonth = const [], this.byDay = const [], this.byType = const {}, this.topCities = const []});
+
+  int get totalBookings => byType.values.fold(0, (a, b) => a + b);
+  double get totalGross => byMonth.fold(0.0, (a, m) => a + m.gross);
 
   factory AdminAnalytics.fromJson(Map<String, dynamic> j) => AdminAnalytics(
         byMonth: asMapList(j['by_month'])
             .map((m) => (month: asString(m['month']), bookings: asInt(m['bookings']), gross: asDouble(m['gross'])))
+            .toList(),
+        byDay: asMapList(j['by_day'])
+            .map((m) => (day: asString(m['day']), bookings: asInt(m['bookings']), gross: asDouble(m['gross'])))
             .toList(),
         byType: asMap(j['by_type']).map((k, v) => MapEntry(k, asInt(v))),
         topCities: (j['top_cities'] is List ? j['top_cities'] as List : const [])
@@ -187,6 +195,10 @@ class DisputeInfo {
   final String status; // open | resolved | refunded
   final String? resolution;
   final DateTime? createdAt;
+  // admin list only
+  final String? bookingCode;
+  final String? raisedByName;
+  final double? bookingAmount;
   const DisputeInfo({
     required this.id,
     required this.bookingId,
@@ -195,6 +207,9 @@ class DisputeInfo {
     this.status = 'open',
     this.resolution,
     this.createdAt,
+    this.bookingCode,
+    this.raisedByName,
+    this.bookingAmount,
   });
 
   bool get isOpen => status == 'open';
@@ -207,6 +222,9 @@ class DisputeInfo {
         status: asString(j['status'], 'open'),
         resolution: asStringOrNull(j['resolution']),
         createdAt: asDateTime(j['created_at']),
+        bookingCode: asStringOrNull(j['booking_code']),
+        raisedByName: asStringOrNull(j['raised_by_name']),
+        bookingAmount: asDoubleOrNull(j['booking_amount']),
       );
 }
 

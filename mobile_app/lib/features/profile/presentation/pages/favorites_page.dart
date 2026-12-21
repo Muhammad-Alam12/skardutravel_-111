@@ -35,7 +35,12 @@ class FavoritesPage extends GetView<FavoritesListController> {
           return ErrorView(message: controller.error.value!, onRetry: controller.load);
         }
         if (controller.items.isEmpty) {
-          return const EmptyView(message: 'Tap the heart on a hotel, tour or place to save it here', icon: Icons.favorite_border);
+          return EmptyView(
+            message: 'Tap the heart on a hotel, tour or place to save it here',
+            icon: Icons.favorite_border,
+            actionLabel: 'hotels'.tr,
+            onAction: () => Get.toNamed(Routes.hotels),
+          );
         }
         return RefreshIndicator(
           onRefresh: () => ApiCache.forceNetwork(controller.load),

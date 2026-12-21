@@ -44,8 +44,9 @@ class EventsPage extends GetView<EventsController> {
             if (controller.error.value != null && controller.items.isEmpty) {
               return ErrorView(message: controller.error.value!, onRetry: controller.load);
             }
-            if (controller.items.isEmpty)
+            if (controller.items.isEmpty) {
               return const EmptyView(message: 'No events this month', icon: Icons.celebration_outlined);
+            }
             return RefreshIndicator(
               onRefresh: () => ApiCache.forceNetwork(controller.load),
               child: ListView.builder(

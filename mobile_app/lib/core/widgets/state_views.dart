@@ -20,23 +20,43 @@ class LoadingView extends StatelessWidget {
       : SkeletonList(hero: hero);
 }
 
+/// Empty state: icon + message, and an optional action (e.g. "Add hotel", "Refresh").
 class EmptyView extends StatelessWidget {
-  const EmptyView({super.key, this.message = AppStrings.nothingHere, this.icon = Icons.inbox_outlined});
+  const EmptyView({
+    super.key,
+    this.message = AppStrings.nothingHere,
+    this.icon = Icons.inbox_outlined,
+    this.actionLabel,
+    this.onAction,
+  });
 
   final String message;
   final IconData icon;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 48, color: Theme.of(context).colorScheme.outline),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-          ]),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          CircleAvatar(
+            radius: 36,
+            backgroundColor: scheme.surfaceContainerHighest,
+            child: Icon(icon, size: 36, color: scheme.outline),
+          ),
+          const SizedBox(height: 16),
+          Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 16),
+            FilledButton.tonal(onPressed: onAction, child: Text(actionLabel!)),
+          ],
+        ]),
+      ),
+    );
+  }
 }
 
 class ErrorView extends StatelessWidget {
@@ -108,6 +128,9 @@ class StatusChip extends StatelessWidget {
       case 'checked_in':
       case 'paid':
       case 'accepted':
+      case 'resolved':
+      case 'refunded':
+      case 'handled':
         return Colors.green;
       case 'partial':
       case 'pending':

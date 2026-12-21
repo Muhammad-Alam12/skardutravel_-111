@@ -12,7 +12,14 @@ class TripsPage extends GetView<TripsController> {
   const TripsPage({super.key});
 
   Widget _list(List<Booking> items, String empty) {
-    if (items.isEmpty) return EmptyView(message: empty, icon: Icons.luggage_outlined);
+    if (items.isEmpty) {
+      return EmptyView(
+        message: empty,
+        icon: Icons.luggage_outlined,
+        actionLabel: 'hotels'.tr,
+        onAction: () => Get.toNamed(Routes.hotels),
+      );
+    }
     return RefreshIndicator(
       onRefresh: () => ApiCache.forceNetwork(controller.load),
       child: ListView.builder(

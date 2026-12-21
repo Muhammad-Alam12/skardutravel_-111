@@ -27,7 +27,12 @@ class HostHotelsPage extends GetView<HostHotelsController> {
           return ErrorView(message: controller.error.value!, onRetry: controller.load);
         }
         if (controller.hotels.isEmpty) {
-          return const EmptyView(message: 'No hotels yet. Add your first property.', icon: Icons.hotel_outlined);
+          return EmptyView(
+            message: 'No hotels yet. Add your first property.',
+            icon: Icons.hotel_outlined,
+            actionLabel: 'add_hotel_first'.tr,
+            onAction: () => Get.toNamed(Routes.hotelForm),
+          );
         }
         return RefreshIndicator(
           onRefresh: () => ApiCache.forceNetwork(controller.load),

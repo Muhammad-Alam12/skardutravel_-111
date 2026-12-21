@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:skardu_travel/core/utils/result.dart';
 
 import '../entities/booking.dart';
+import '../entities/problem_report.dart';
 
 class CreateBookingParams {
   final String type;
@@ -83,4 +84,8 @@ abstract class BookingsRepository {
   Future<Result<Booking>> checkIn(String code);
   Future<Result<Booking>> uploadPaymentProof(int id, File image);
   Future<Result<Promo>> promo(String code);
+
+  /// "Report a problem": opens a dispute support resolves.
+  Future<Result<ProblemReport>> reportProblem(int bookingId, String reason);
+  Future<Result<List<ProblemReport>>> problemReports(int bookingId);
 }

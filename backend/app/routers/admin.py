@@ -12,11 +12,11 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..database import get_db
 from ..models import (
-    Booking, BookingStatus, Dispute, Event, Guide, Hotel, Notification, Place, PlacePost, PromoCode,
+    Booking, BookingStatus, Dispute, Event, Payout, Guide, Hotel, Notification, Place, PlacePost, PromoCode,
     Region, Review, RoadStatus, Role, SOSAlert, SearchLog, Status, TourPackage, Trek, User, Vehicle, utcnow,
 )
 from ..schemas import (
-    BadgesIn, BroadcastIn, DecisionIn, DisputeResolveIn, EventIn, GuideIn, PlaceIn, PromoIn, RegionIn,
+    BadgesIn, BroadcastIn, DecisionIn, DisputeResolveIn, EventIn, GuideIn, PayoutIn, PlaceIn, PromoIn, RegionIn,
     RoadReportIn, TrekIn, UserAdminUpdate,
 )
 from ..security import admin_only, staff_only
@@ -60,16 +60,24 @@ def dashboard(_: User = Depends(staff_only), db: Session = Depends(get_db)):
 def analytics(_: User = Depends(staff_only), db: Session = Depends(get_db)):
     """Busiest months and cities to plan pricing and marketing."""
     by_month, by_type, by_city = defaultdict(lambda: {"bookings": 0, "gross": 0.0}), Counter(), Counter()
+    today = utcnow().date()
+    first_day = today - timedelta(days=29)
+    by_day = {(first_day + timedelta(days=i)).isoformat(): {"bookings": 0, "gross": 0.0} for i in range(30)}
     for b in db.scalars(select(Booking).where(Booking.status != BookingStatus.rejected)):
         m = b.created_at.strftime("%Y-%m")
         by_month[m]["bookings"] += 1
         by_month[m]["gross"] += b.amount - b.discount
+        d = b.created_at.date().isoformat()
+        if d in by_day:
+            by_day[d]["bookings"] += 1
+            by_day[d]["gross"] += b.amount - b.discount
         by_type[b.type.value] += 1
         if b.hotel_id:
             h = db.get(Hotel, b.hotel_id)
             if h and h.city:
                 by_city[h.city] += 1
     return {"by_month": [{"month": k, **v} for k, v in sorted(by_month.items())],
+            "by_day": [{"day": k, **v} for k, v in by_day.items()],
             "by_type": dict(by_type), "top_cities": by_city.most_common(10)}
 
 
@@ -175,7 +183,12 @@ def all_bookings(status: str | None = None, _: User = Depends(staff_only), db: S
 
 @router.get("/disputes")
 def disputes(_: User = Depends(staff_only), db: Session = Depends(get_db)):
-    return [to_dict(d) for d in db.scalars(select(Dispute).order_by(Dispute.created_at.desc()))]
+    out = []
+    for d in db.scalars(select(Dispute).order_by(Dispute.created_at.desc())):
+        b, u = db.get(Booking, d.booking_id), db.get(User, d.raised_by_id)
+        out.append({**to_dict(d), "booking_code": b.code if b else None, "booking_amount": (b.amount - b.discount) if b else None,
+                    "raised_by_name": u.full_name if u else None})
+    return out
 
 
 @router.post("/disputes/{dispute_id}/resolve")
@@ -309,9 +322,9 @@ def bookings_csv(_: User = Depends(staff_only), db: Session = Depends(get_db)):
 
 @router.get("/reports/payouts")
 def payouts(_: User = Depends(staff_only), db: Session = Depends(get_db)):
-    """What you owe each partner for paid online-transfer bookings (cash goes to them directly)."""
+    """What you owe each partner for completed bookings not yet paid out (see POST /payouts/{partner_id}/paid)."""
     out = defaultdict(lambda: {"bookings": 0, "gross": 0.0, "commission": 0.0})
-    for b in db.scalars(select(Booking).where(Booking.status == BookingStatus.completed)):
+    for b in _unpaid_completed(db):
         o = out[b.partner_id]
         o["bookings"] += 1
         o["gross"] += b.amount - b.discount
@@ -322,6 +335,39 @@ def payouts(_: User = Depends(staff_only), db: Session = Depends(get_db)):
         rows.append({"partner_id": pid, "name": u.full_name, "payout_account": u.payout_account, **o,
                      "net": round(o["gross"] - o["commission"], 2)})
     return rows
+
+
+def _unpaid_completed(db: Session, partner_id: int | None = None) -> list[Booking]:
+    paid: set[int] = set()
+    for p in db.scalars(select(Payout)):
+        paid.update(p.booking_ids or [])
+    stmt = select(Booking).where(Booking.status == BookingStatus.completed)
+    if partner_id is not None:
+        stmt = stmt.where(Booking.partner_id == partner_id)
+    return [b for b in db.scalars(stmt) if b.id not in paid]
+
+
+@router.post("/payouts/{partner_id}/paid", status_code=201)
+def mark_payout_paid(partner_id: int, data: PayoutIn | None = None, _: User = Depends(admin_only),
+                     db: Session = Depends(get_db)):
+    """Record that every completed, not-yet-paid booking of this partner has been paid out."""
+    get_or_404(db, User, partner_id)
+    todo = _unpaid_completed(db, partner_id)
+    if not todo:
+        raise HTTPException(400, "Nothing owed to this partner")
+    amount = round(sum(b.amount - b.discount - b.commission for b in todo), 2)
+    p = Payout(partner_id=partner_id, amount=amount, booking_ids=[b.id for b in todo], note=(data.note if data else None))
+    db.add(p)
+    notify(db, partner_id, "Payout sent", f"Rs {amount:,.0f} for {len(todo)} booking(s)", {"payout": True})
+    db.commit()
+    return to_dict(p)
+
+
+@router.get("/payouts")
+def payout_history(_: User = Depends(staff_only), db: Session = Depends(get_db)):
+    rows = db.execute(select(Payout, User.full_name).join(User, User.id == Payout.partner_id)
+                      .order_by(Payout.created_at.desc()).limit(200))
+    return [{**to_dict(p), "name": n} for p, n in rows]
 
 
 # ------------------------------------------------ full management of listings (owner / admin of the app)

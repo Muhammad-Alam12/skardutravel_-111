@@ -27,6 +27,7 @@ class BookingDetailBinding extends Bindings {
   @override
   void dependencies() {
     final repo = Get.find<BookingsRepository>();
-    Get.lazyPut(() => BookingDetailController(GetBooking(repo), CancelBooking(repo), UploadPaymentProof(repo)));
+    Get.lazyPut(() => BookingDetailController(GetBooking(repo), CancelBooking(repo), UploadPaymentProof(repo),
+        report: ReportProblem(repo), reports: GetProblemReports(repo)));
   }
 }

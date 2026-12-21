@@ -9,6 +9,7 @@ import 'package:skardu_travel/core/widgets/state_views.dart';
 import 'package:skardu_travel/features/feedback/presentation/widgets/review_dialog.dart';
 
 import '../controllers/booking_detail_controller.dart';
+import '../widgets/problem_report_section.dart';
 
 class BookingDetailPage extends GetView<BookingDetailController> {
   const BookingDetailPage({super.key});
@@ -98,6 +99,10 @@ class BookingDetailPage extends GetView<BookingDetailController> {
                 icon: const Icon(Icons.star_outline),
                 label: const Text('Write a review'),
               ),
+            if (!b.queued) ...[
+              const SizedBox(height: 8),
+              ProblemReportsSection(controller: controller),
+            ],
             if (b.canCancel)
               TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),

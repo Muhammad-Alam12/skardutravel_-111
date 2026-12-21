@@ -107,6 +107,12 @@ class AdminRepositoryImpl implements AdminRepository {
   Future<Result<List<PayoutRow>>> payouts() => guard(() async => (await _remote.payouts()).map(PayoutRow.fromJson).toList());
 
   @override
+  Future<Result<double>> markPayoutPaid(int partnerId, {String? note}) => guard(() async {
+        final n = note?.trim();
+        return asDouble((await _remote.markPayoutPaid(partnerId, note: n == null || n.isEmpty ? null : n))['amount']);
+      });
+
+  @override
   Future<Result<List<Booking>>> bookings({String? status}) =>
       guard(() async => (await _remote.bookings(status: status)).map(BookingModel.fromJson).toList());
 }

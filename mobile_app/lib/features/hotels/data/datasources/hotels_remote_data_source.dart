@@ -13,6 +13,7 @@ abstract class HotelsRemoteDataSource {
   Future<void> updateRoom(int roomId, Map<String, dynamic> body);
   Future<void> deleteRoom(int roomId);
   Future<void> blockRoom(int roomId, Map<String, dynamic> body);
+  Future<List<Map<String, dynamic>>> roomCalendar(int roomId, String start, int days);
 }
 
 class HotelsRemoteDataSourceImpl implements HotelsRemoteDataSource {
@@ -50,4 +51,8 @@ class HotelsRemoteDataSourceImpl implements HotelsRemoteDataSource {
 
   @override
   Future<void> blockRoom(int roomId, Map<String, dynamic> body) async => _api.post('/rooms/$roomId/block', body: body);
+
+  @override
+  Future<List<Map<String, dynamic>>> roomCalendar(int roomId, String start, int days) async =>
+      asMapList(await _api.get('/rooms/$roomId/calendar', query: {'start': start, 'days': days}));
 }

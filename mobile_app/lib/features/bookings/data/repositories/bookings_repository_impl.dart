@@ -8,6 +8,7 @@ import 'package:skardu_travel/core/utils/json.dart';
 import 'package:skardu_travel/core/utils/result.dart';
 
 import '../../domain/entities/booking.dart';
+import '../../domain/entities/problem_report.dart';
 import '../../domain/repositories/bookings_repository.dart';
 import '../datasources/bookings_remote_data_source.dart';
 import '../models/booking_model.dart';
@@ -81,4 +82,12 @@ class BookingsRepositoryImpl implements BookingsRepository {
 
   @override
   Future<Result<Promo>> promo(String code) => guard(() => _remote.promo(code.trim()));
+
+  @override
+  Future<Result<ProblemReport>> reportProblem(int bookingId, String reason) =>
+      guard(() async => ProblemReport.fromJson(await _remote.openDispute(bookingId, reason)));
+
+  @override
+  Future<Result<List<ProblemReport>>> problemReports(int bookingId) =>
+      guard(() async => (await _remote.disputes(bookingId)).map(ProblemReport.fromJson).toList());
 }

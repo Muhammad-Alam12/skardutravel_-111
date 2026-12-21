@@ -5,6 +5,7 @@ import 'package:skardu_travel/core/utils/json.dart';
 import 'package:skardu_travel/core/utils/result.dart';
 
 import '../../domain/entities/hotel.dart';
+import '../../domain/entities/room_day.dart';
 import '../../domain/repositories/hotels_repository.dart';
 import '../datasources/hotels_remote_data_source.dart';
 import '../models/hotel_model.dart';
@@ -66,4 +67,8 @@ class HotelsRepositoryImpl implements HotelsRepository {
   @override
   Future<Result<void>> blockRoom(int roomId, List<DateTime> days, int count) =>
       guard(() => _remote.blockRoom(roomId, {'days': days.map(Fmt.apiDate).toList(), 'count': count}));
+
+  @override
+  Future<Result<List<RoomDay>>> roomCalendar(int roomId, DateTime start, int days) => guard(() async =>
+      (await _remote.roomCalendar(roomId, Fmt.apiDate(start), days.clamp(1, 90))).map(RoomDay.fromJson).toList());
 }

@@ -26,7 +26,14 @@ class GuideToursPage extends GetView<GuideToursController> {
         if (controller.error.value != null && controller.tours.isEmpty) {
           return ErrorView(message: controller.error.value!, onRetry: controller.load);
         }
-        if (controller.tours.isEmpty) return const EmptyView(message: 'No tours yet. Publish your first one.', icon: Icons.tour_outlined);
+        if (controller.tours.isEmpty) {
+          return EmptyView(
+            message: 'No tours yet. Publish your first one.',
+            icon: Icons.tour_outlined,
+            actionLabel: 'Publish a tour',
+            onAction: () => Get.toNamed(Routes.tourForm),
+          );
+        }
         return RefreshIndicator(
           onRefresh: () => ApiCache.forceNetwork(controller.load),
           child: ListView.builder(

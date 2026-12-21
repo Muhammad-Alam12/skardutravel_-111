@@ -221,6 +221,16 @@ def room_calendar(room_id: int, start: date, days: int = 30, db: Session = Depen
     if not r:
         raise HTTPException(404, "Room not found")
     days = min(days, 90)
-    return [{"day": (start + timedelta(days=i)).isoformat(),
-             "available": room_available(db, r, start + timedelta(days=i), start + timedelta(days=i + 1))}
-            for i in range(days)]
+    end = start + timedelta(days=days)
+    bookings = db.scalars(select(Booking).where(
+        Booking.room_id == r.id, Booking.status.in_(ACTIVE), Booking.check_in < end, Booking.check_out > start)).all()
+    blocks = {b.day: b.count for b in db.scalars(select(RoomBlock).where(
+        RoomBlock.room_id == r.id, RoomBlock.day >= start, RoomBlock.day < end))}
+    out = []
+    for i in range(days):
+        day = start + timedelta(days=i)
+        booked = sum(b.rooms_count for b in bookings if b.check_in <= day < b.check_out)
+        blocked = blocks.get(day, 0)
+        out.append({"day": day.isoformat(), "available": max(r.quantity - booked - blocked, 0),
+                    "booked": booked, "blocked": blocked, "quantity": r.quantity})
+    return out

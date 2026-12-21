@@ -111,7 +111,7 @@ class HotelListPage extends GetView<HotelListController> {
             if (controller.error.value != null && controller.hotels.isEmpty) {
               return ErrorView(message: controller.error.value!, onRetry: controller.load);
             }
-            if (controller.hotels.isEmpty) return const EmptyView(message: 'No hotels match your filters');
+            if (controller.hotels.isEmpty) return const EmptyView(message: 'No hotels match your filters', icon: Icons.hotel_outlined);
             return RefreshIndicator(
               onRefresh: () => ApiCache.forceNetwork(controller.load),
               child: ListView.builder(

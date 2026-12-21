@@ -370,6 +370,16 @@ class Dispute(Timestamped, Base):
     resolution: Mapped[str | None] = mapped_column(Text)
 
 
+class Payout(Timestamped, Base):
+    """Money the app sent to a partner for completed bookings (admin 'mark paid')."""
+    __tablename__ = "payouts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    partner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    amount: Mapped[float] = mapped_column(Float, default=0)
+    booking_ids: Mapped[list | None] = mapped_column(JSON, default=list)
+    note: Mapped[str | None] = mapped_column(Text)
+
+
 # ---------------------------------------------------------------- social
 class Review(Timestamped, Base):
     __tablename__ = "reviews"

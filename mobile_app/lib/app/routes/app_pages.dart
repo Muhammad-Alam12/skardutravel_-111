@@ -3,6 +3,7 @@ import 'package:skardu_travel/features/admin/presentation/bindings/admin_binding
 import 'package:skardu_travel/features/admin/presentation/pages/admin_approvals_page.dart';
 import 'package:skardu_travel/features/admin/presentation/pages/admin_home_page.dart';
 import 'package:skardu_travel/features/admin/presentation/pages/admin_manage_page.dart';
+import 'package:skardu_travel/features/admin/presentation/pages/admin_ops_pages.dart';
 import 'package:skardu_travel/features/admin/presentation/pages/admin_tools_pages.dart';
 import 'package:skardu_travel/features/admin/presentation/pages/admin_users_page.dart';
 import 'package:skardu_travel/features/auth/presentation/bindings/auth_binding.dart';
@@ -48,6 +49,8 @@ import 'package:skardu_travel/features/partner/presentation/pages/host_rooms_pag
 import 'package:skardu_travel/features/partner/presentation/pages/hotel_form_page.dart';
 import 'package:skardu_travel/features/partner/presentation/pages/partner_bookings_page.dart';
 import 'package:skardu_travel/features/partner/presentation/pages/partner_page.dart';
+import 'package:skardu_travel/features/partner/presentation/pages/partner_reviews_page.dart';
+import 'package:skardu_travel/features/partner/presentation/pages/room_calendar_page.dart';
 import 'package:skardu_travel/features/partner/presentation/pages/scan_check_in_page.dart';
 import 'package:skardu_travel/features/partner/presentation/pages/tour_form_page.dart';
 import 'package:skardu_travel/features/places/presentation/bindings/places_binding.dart';
@@ -124,6 +127,8 @@ class AppPages {
     GetPage(name: Routes.hostHotels, page: () => const HostHotelsPage(), binding: HostHotelsBinding()),
     GetPage(name: Routes.hotelForm, page: () => const HotelFormPage(), binding: HostHotelsBinding()),
     GetPage(name: Routes.hostRooms, page: () => const HostRoomsPage(), binding: HostHotelsBinding()),
+    GetPage(name: Routes.partnerReviews, page: () => const PartnerReviewsPage(), binding: PartnerReviewsBinding()),
+    GetPage(name: Routes.roomCalendar, page: () => const RoomCalendarPage(), binding: RoomCalendarBinding()),
     GetPage(name: Routes.partnerBookings, page: () => const PartnerBookingsPage(), binding: PartnerBookingsBinding()),
     GetPage(name: Routes.scanCheckIn, page: () => const ScanCheckInPage(), binding: CheckInBinding()),
     GetPage(name: Routes.earnings, page: () => const EarningsPage(), binding: EarningsBinding()),
@@ -166,5 +171,9 @@ class AppPages {
     GetPage(name: Routes.adminBroadcast, page: () => const AdminBroadcastPage(), binding: AdminBinding()),
     GetPage(name: Routes.adminAnalytics, page: () => const AdminAnalyticsPage(), binding: AdminBinding()),
     GetPage(name: Routes.adminContent, page: () => const AdminContentPage(), binding: AdminBinding()),
+    GetPage(name: Routes.adminSos, page: () => const AdminSosPage(), binding: AdminBinding()),
+    GetPage(name: Routes.adminDisputes, page: () => const AdminDisputesPage(), binding: AdminBinding()),
+    GetPage(name: Routes.adminPayouts, page: () => const AdminPayoutsPage(), binding: AdminBinding()),
+    GetPage(name: Routes.adminBookings, page: () => const AdminBookingsPage(), binding: AdminBinding()),
   ];
 }

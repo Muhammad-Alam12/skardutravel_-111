@@ -374,13 +374,25 @@ class AdminOpsController extends GetxController {
   }
 
   Future<void> markHandled(SosAlertInfo a) async {
-    if (await _run(_repo.markSosHandled(a.id), ok: 'Marked as handled')) loadSos();
+    if (await _run(_repo.markSosHandled(a.id), ok: 'Marked as handled')) await loadSos();
   }
 
   Future<bool> resolve(DisputeInfo d, {required bool refund, required String resolution}) async {
     final ok = await _run(_repo.resolveDispute(d.id, refund: refund, resolution: resolution),
         ok: refund ? 'Refunded and booking cancelled' : 'Dispute resolved');
-    if (ok) loadDisputes();
+    if (ok) await loadDisputes();
     return ok;
+  }
+
+  Future<bool> markPaid(PayoutRow p, {String? note}) async {
+    final r = await _repo.markPayoutPaid(p.partnerId, note: note);
+    return r.fold((f) {
+      Snack.error(f.message);
+      return false;
+    }, (amount) {
+      Snack.ok('Payout of Rs ${amount.round()} recorded for ${p.name}');
+      payouts.removeWhere((x) => x.partnerId == p.partnerId);
+      return true;
+    });
   }
 }

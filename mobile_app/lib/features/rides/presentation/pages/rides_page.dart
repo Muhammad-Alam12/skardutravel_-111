@@ -49,7 +49,7 @@ class RidesPage extends GetView<RidesController> {
                 if (controller.error.value != null && controller.routes.isEmpty) {
                   return ErrorView(message: controller.error.value!, onRetry: () => controller.searchRoutes(from: controller.from, to: controller.to));
                 }
-                if (controller.routes.isEmpty) return const EmptyView(message: 'No fixed routes found. Try requesting a ride.');
+                if (controller.routes.isEmpty) return const EmptyView(message: 'No fixed routes found. Try requesting a ride.', icon: Icons.alt_route);
                 return ListView.builder(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
                   itemCount: controller.routes.length,
