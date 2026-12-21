@@ -53,6 +53,9 @@ abstract class RidesRepository {
   Future<Result<void>> makeOffer(int requestId, int vehicleId, double fare, String message);
   Future<Result<List<Vehicle>>> vehicles();
   Future<Result<Vehicle>> addVehicle(Map<String, dynamic> body);
+  /// PATCH /driver/vehicles/{id} (changing plate/type/documents sends it back for review).
+  Future<Result<Vehicle>> updateVehicle(int id, Map<String, dynamic> body);
+  Future<Result<void>> deleteVehicle(int id);
   Future<Result<List<FixedRoute>>> myRoutes();
   Future<Result<void>> addRoute(Map<String, dynamic> body);
   Future<Result<void>> deleteRoute(int id);

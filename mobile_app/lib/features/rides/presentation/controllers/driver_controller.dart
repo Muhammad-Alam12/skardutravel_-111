@@ -103,6 +103,24 @@ class DriverController extends GetxController {
     });
   }
 
+  Future<bool> updateVehicle(int id, Map<String, dynamic> body) async {
+    final r = await _repo.updateVehicle(id, body);
+    return r.fold((f) {
+      Snack.error(f.message);
+      return false;
+    }, (v) {
+      final i = vehicles.indexWhere((x) => x.id == id);
+      if (i >= 0) vehicles[i] = v;
+      Snack.ok('Vehicle updated');
+      return true;
+    });
+  }
+
+  Future<void> deleteVehicle(Vehicle v) async {
+    final r = await _repo.deleteVehicle(v.id);
+    r.fold((f) => Snack.error(f.message), (_) => vehicles.remove(v));
+  }
+
   Future<bool> addRoute(Map<String, dynamic> body) async {
     final r = await _repo.addRoute(body);
     return r.fold((f) {

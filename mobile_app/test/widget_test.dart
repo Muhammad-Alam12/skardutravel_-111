@@ -10,6 +10,8 @@ import 'package:skardu_travel/app/translations/app_translations.dart';
 import 'package:skardu_travel/core/widgets/badge_chips.dart';
 import 'package:skardu_travel/core/widgets/simple_markdown.dart';
 import 'package:skardu_travel/features/home/presentation/widgets/tool_grid.dart';
+import 'package:skardu_travel/features/offers/domain/entities/offer.dart';
+import 'package:skardu_travel/features/offers/presentation/widgets/offer_widgets.dart';
 
 Widget _app(Widget child, {Locale locale = AppTranslations.english}) => GetMaterialApp(
       theme: AppTheme.light(),
@@ -53,5 +55,31 @@ void main() {
     for (final r in [Routes.splash, Routes.shell, Routes.chat, Routes.planner, Routes.scanCheckIn, Routes.lostFound]) {
       expect(names, contains(r));
     }
+  });
+
+  test('new marketplace and admin routes are registered', () {
+    final names = AppPages.pages.map((p) => p.name).toSet();
+    for (final r in [
+      Routes.addPlace, Routes.myPlaces, Routes.offers, Routes.myOffers, Routes.offerForm, Routes.rentals,
+      Routes.rentalDetail, Routes.vehicleForm, Routes.admin, Routes.adminApprovals, Routes.adminManage,
+      Routes.adminUsers, Routes.adminPromo, Routes.adminBroadcast, Routes.adminAnalytics, Routes.adminContent,
+    ]) {
+      expect(names, contains(r), reason: r);
+    }
+  });
+
+  testWidgets('tool grid has rent a car, offers and add place', (tester) async {
+    await tester.pumpWidget(_app(const ToolGrid()));
+    expect(find.text('Rent a car'), findsOneWidget);
+    expect(find.text('Offers'), findsOneWidget);
+    expect(find.text('Add place'), findsOneWidget);
+  });
+
+  testWidgets('offer badge shows the best discount', (tester) async {
+    await tester.pumpWidget(_app(const OfferBadge(offers: [
+      Offer(id: 1, title: 'a', discountPercent: 10),
+      Offer(id: 2, title: 'b', discountPercent: 25),
+    ])));
+    expect(find.text('-25%'), findsOneWidget);
   });
 }

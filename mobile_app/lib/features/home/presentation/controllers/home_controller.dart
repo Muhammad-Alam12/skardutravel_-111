@@ -4,6 +4,7 @@ import 'package:skardu_travel/core/utils/location.dart';
 import 'package:skardu_travel/features/hotels/domain/entities/hotel.dart';
 import 'package:skardu_travel/features/hotels/domain/repositories/hotels_repository.dart';
 import 'package:skardu_travel/features/hotels/domain/usecases/hotel_usecases.dart';
+import 'package:skardu_travel/features/offers/presentation/controllers/offers_store.dart';
 import 'package:skardu_travel/features/places/data/datasources/places_remote_data_source.dart';
 import 'package:skardu_travel/features/places/domain/entities/place.dart';
 import 'package:skardu_travel/features/places/domain/usecases/place_usecases.dart';
@@ -34,6 +35,7 @@ class HomeController extends GetxController {
   Future<void> load() async {
     loading.value = true;
     error.value = null;
+    if (Get.isRegistered<OffersStore>()) Get.find<OffersStore>().refreshIfStale(const Duration(minutes: 2));
     final hotelsF = _hotels(const HotelFilter(featuredOnly: true, sort: 'rating'));
     final roadsF = _roads(const NoParams());
     final pos = await LocationHelper.current();

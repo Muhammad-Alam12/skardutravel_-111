@@ -6,6 +6,7 @@ import 'package:skardu_travel/core/widgets/badge_chips.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
 import 'package:skardu_travel/features/feedback/presentation/widgets/favorite_button.dart';
 import 'package:skardu_travel/features/feedback/presentation/widgets/reviews_section.dart';
+import 'package:skardu_travel/features/offers/presentation/widgets/offer_widgets.dart';
 
 import '../controllers/tour_detail_controller.dart';
 
@@ -28,7 +29,10 @@ class TourDetailPage extends GetView<TourDetailController> {
         body: ListView(padding: const EdgeInsets.all(16), children: [
           AppNetworkImage(tour.cover, height: 200, width: double.infinity),
           const SizedBox(height: 12),
-          Text(tour.title, style: t.headlineSmall),
+          Row(children: [
+            Expanded(child: Text(tour.title, style: t.headlineSmall)),
+            OfferBadge(targetType: 'tour', targetId: tour.id),
+          ]),
           Text('${tour.days} day(s) · up to ${tour.maxGroup} people · ${tour.kind.replaceAll('_', ' ')}'),
           if (tour.guideName != null) Text('Guide: ${tour.guideName}'),
           if (tour.languages.isNotEmpty) Text('Languages: ${tour.languages.join(', ')}'),

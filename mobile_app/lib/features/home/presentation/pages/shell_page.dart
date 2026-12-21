@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:skardu_travel/core/widgets/offline_banner.dart';
+import 'package:skardu_travel/core/widgets/server_waking_banner.dart';
 import 'package:skardu_travel/features/bookings/presentation/pages/trips_page.dart';
 import 'package:skardu_travel/features/map/presentation/pages/map_page.dart';
 import 'package:skardu_travel/features/profile/presentation/pages/profile_page.dart';
@@ -30,6 +31,7 @@ class ShellPage extends GetView<ShellController> {
     return Obx(() => Scaffold(
           body: Column(children: [
             const OfflineBanner(),
+            const ServerWakingBanner(),
             Expanded(
               child: IndexedStack(
                 index: controller.index.value,

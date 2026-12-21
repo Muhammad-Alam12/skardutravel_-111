@@ -4,6 +4,7 @@ import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/app_network_image.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
+import 'package:skardu_travel/features/offers/presentation/widgets/offer_widgets.dart';
 
 import '../../domain/entities/hotel.dart';
 
@@ -23,7 +24,10 @@ class HotelCard extends StatelessWidget {
         child: SizedBox(
           width: compact ? 240 : null,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            AppNetworkImage(hotel.cover, height: compact ? 120 : 170, width: double.infinity, radius: 0),
+            Stack(children: [
+              AppNetworkImage(hotel.cover, height: compact ? 120 : 170, width: double.infinity, radius: 0),
+              Positioned(left: 8, top: 8, child: OfferBadge(targetType: 'hotel', targetId: hotel.id)),
+            ]),
             Padding(
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

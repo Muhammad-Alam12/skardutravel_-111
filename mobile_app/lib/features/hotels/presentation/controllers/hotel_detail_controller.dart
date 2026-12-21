@@ -1,6 +1,9 @@
 import 'package:get/get.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
+import 'package:skardu_travel/features/bookings/domain/entities/booking.dart';
 import 'package:skardu_travel/features/bookings/domain/entities/booking_draft.dart';
+import 'package:skardu_travel/features/offers/domain/entities/offer.dart';
+import 'package:skardu_travel/features/offers/presentation/controllers/offers_store.dart';
 
 import '../../domain/entities/hotel.dart';
 import '../../domain/usecases/hotel_usecases.dart';
@@ -44,6 +47,10 @@ class HotelDetailController extends GetxController {
 
   double estimate(Room room) => room.nightlyTotal ?? room.pricePerNight * nights;
 
+  /// Live offers on this hotel (from the app-wide offers cache).
+  List<Offer> get offers =>
+      Get.isRegistered<OffersStore>() ? Get.find<OffersStore>().forTarget('hotel', hotelId) : const [];
+
   void book(Room room) {
     final h = hotel.value;
     if (h == null) return;
@@ -58,6 +65,9 @@ class HotelDetailController extends GetxController {
           checkOut: checkOut.value,
           guests: guests.value,
           maxUnits: room.available,
+          extraOptions: h.extras.map((e) => BookingExtra(e.name, e.price)).toList(),
+          offerPercent: Offer.best(offers)?.discountPercent ?? 0,
+          offerTitle: Offer.best(offers)?.title,
         ));
   }
 }

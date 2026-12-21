@@ -32,6 +32,10 @@ class RidesRepositoryImpl implements RidesRepository {
   @override
   Future<Result<Vehicle>> addVehicle(Map<String, dynamic> body) => guard(() => _r.addVehicle(body));
   @override
+  Future<Result<Vehicle>> updateVehicle(int id, Map<String, dynamic> body) => guard(() => _r.updateVehicle(id, body));
+  @override
+  Future<Result<void>> deleteVehicle(int id) => guard(() => _r.deleteVehicle(id));
+  @override
   Future<Result<List<FixedRoute>>> myRoutes() => guard(_r.myRoutes);
   @override
   Future<Result<void>> addRoute(Map<String, dynamic> body) => guard(() => _r.addRoute(body));

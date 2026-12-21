@@ -9,8 +9,10 @@ import 'package:skardu_travel/features/hotels/domain/entities/hotel.dart';
 import 'package:skardu_travel/features/hotels/domain/repositories/hotels_repository.dart';
 import 'package:skardu_travel/features/hotels/domain/usecases/hotel_usecases.dart';
 
+import 'editors.dart';
+
 /// Host tools: list, create and edit hotels; rooms; block dates.
-class HostHotelsController extends GetxController {
+class HostHotelsController extends GetxController implements HotelEditor {
   HostHotelsController(this._mine, this._repo, this._api);
   final GetMyHotels _mine;
   final HotelsRepository _repo;
@@ -18,8 +20,12 @@ class HostHotelsController extends GetxController {
 
   final hotels = <Hotel>[].obs;
   final loading = false.obs;
+  @override
   final saving = false.obs;
   final error = RxnString();
+
+  @override
+  bool get isAdmin => false;
 
   @override
   void onInit() {
@@ -38,6 +44,7 @@ class HostHotelsController extends GetxController {
   Hotel? byId(int id) => hotels.firstWhereOrNull((h) => h.id == id);
 
   /// Picks a photo and uploads it; returns the stored url.
+  @override
   Future<String?> uploadPhoto() async {
     final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 70, maxWidth: 1600);
     if (x == null) return null;
@@ -49,6 +56,7 @@ class HostHotelsController extends GetxController {
     }
   }
 
+  @override
   Future<bool> saveHotel(Map<String, dynamic> body, {int? id}) async {
     saving.value = true;
     final r = id == null ? await _repo.createHotel(body) : await _repo.updateHotel(id, body);

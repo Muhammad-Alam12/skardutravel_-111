@@ -35,7 +35,14 @@ IconData categoryIcon(String c) {
     case 'mosque':
       return Icons.mosque;
     case 'camping':
+    case 'campsite':
       return Icons.cabin;
+    case 'waterfall':
+      return Icons.water_drop;
+    case 'viewpoint':
+      return Icons.landscape;
+    case 'meadow':
+      return Icons.grass;
     default:
       return Icons.place;
   }
@@ -148,6 +155,16 @@ class MapPage extends GetView<TravelMapController> {
         Obx(() => controller.loading.value
             ? const Positioned(top: 56, left: 0, right: 0, child: LinearProgressIndicator())
             : const SizedBox.shrink()),
+        Positioned(
+          right: 12,
+          bottom: 236,
+          child: FloatingActionButton.small(
+            heroTag: 'add_place',
+            tooltip: 'add_place'.tr,
+            onPressed: () => Get.toNamed(Routes.addPlace),
+            child: const Icon(Icons.add_location_alt_outlined),
+          ),
+        ),
         Positioned(
           right: 12,
           bottom: 180,

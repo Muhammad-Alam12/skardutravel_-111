@@ -30,6 +30,10 @@ class BookingModel extends Booking {
     super.guestPhone,
     super.guestName,
     super.queued,
+    super.vehicleId,
+    super.endDate,
+    super.offerId,
+    super.extras,
   });
 
   factory BookingModel.fromJson(Map<String, dynamic> j) {
@@ -61,7 +65,23 @@ class BookingModel extends Booking {
       guestPhone: asStringOrNull(j['guest_phone'] ?? user['phone']),
       guestName: asStringOrNull(j['guest_name'] ?? user['full_name']),
       queued: asBool(j['_queued']),
+      vehicleId: asIntOrNull(j['vehicle_id']),
+      endDate: asDateTime(j['end_date']),
+      offerId: asIntOrNull(j['offer_id']),
+      extras: extrasFromJson(j['extras']),
     );
+  }
+
+  /// [{name, price}] or plain names.
+  static List<BookingExtra> extrasFromJson(dynamic v) {
+    if (v is! List) return const [];
+    return v.where((e) => e != null).map((e) {
+      if (e is Map) {
+        final m = asMap(e);
+        return BookingExtra(asString(m['name']), asDouble(m['price']));
+      }
+      return BookingExtra(e.toString(), 0);
+    }).toList();
   }
 
   /// A local placeholder for a booking waiting in the offline queue.
@@ -73,6 +93,8 @@ class BookingModel extends Booking {
         checkIn: asDateTime(payload['check_in']),
         checkOut: asDateTime(payload['check_out']),
         startDate: asDateTime(payload['start_date']),
+        endDate: asDateTime(payload['end_date']),
+        vehicleId: asIntOrNull(payload['vehicle_id']),
         guests: asInt(payload['guests'], 1),
         paymentMethod: asString(payload['payment_method'], 'cash'),
         title: title,

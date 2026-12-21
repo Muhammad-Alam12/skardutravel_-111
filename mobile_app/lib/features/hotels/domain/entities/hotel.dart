@@ -27,6 +27,15 @@ class Room {
   String? get scarcityLabel => (available > 0 && available <= 3) ? 'Only $available left' : null;
 }
 
+/// A meal plan or extra service a host sells with a stay (priced per stay).
+class PricedOption {
+  final String name;
+  final double price;
+  const PricedOption(this.name, this.price);
+
+  Map<String, dynamic> toJson() => {'name': name, 'price': price};
+}
+
 class Hotel {
   final int id;
   final String name;
@@ -47,6 +56,16 @@ class Hotel {
   final double? distanceKm;
   final List<Room> rooms;
   final List<String> badges;
+  // extra details
+  final String? checkInTime;
+  final String? checkOutTime;
+  final String? policies;
+  final List<PricedOption> mealPlans;
+  final List<PricedOption> extraServices;
+  final String? whatsapp;
+  final String? email;
+  final String? website;
+  final String approval;
 
   const Hotel({
     required this.id,
@@ -68,8 +87,34 @@ class Hotel {
     this.distanceKm,
     this.rooms = const [],
     this.badges = const [],
+    this.checkInTime,
+    this.checkOutTime,
+    this.policies,
+    this.mealPlans = const [],
+    this.extraServices = const [],
+    this.whatsapp,
+    this.email,
+    this.website,
+    this.approval = 'approved',
   });
 
   String? get cover => photos.isEmpty ? null : photos.first;
+
+  /// Meal plans followed by extra services: everything a guest can add to a booking.
+  List<PricedOption> get extras => [...mealPlans, ...extraServices];
+
+  /// `https://wa.me/<digits>` link, or null. A local 03xx number becomes +92 3xx.
+  String? get whatsappUrl {
+    final raw = whatsapp;
+    if (raw == null) return null;
+    var digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return null;
+    if (digits.startsWith('00')) digits = digits.substring(2);
+    if (digits.startsWith('0')) digits = '92${digits.substring(1)}';
+    return 'https://wa.me/$digits';
+  }
+
+  bool get hasExtraDetails =>
+      checkInTime != null || checkOutTime != null || (policies?.isNotEmpty ?? false) || extras.isNotEmpty;
   bool get hasFreeCancellation => freeCancellationHours > 0;
 }

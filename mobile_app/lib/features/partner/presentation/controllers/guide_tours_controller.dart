@@ -5,15 +5,22 @@ import 'package:skardu_travel/features/tours/domain/entities/tour.dart';
 import 'package:skardu_travel/features/tours/domain/repositories/tours_repository.dart';
 import 'package:skardu_travel/features/tours/domain/usecases/tour_usecases.dart';
 
-class GuideToursController extends GetxController {
+import 'editors.dart';
+
+class GuideToursController extends GetxController implements TourEditor {
   GuideToursController(this._mine, this._repo);
   final GetMyTours _mine;
   final ToursRepository _repo;
 
   final tours = <Tour>[].obs;
+  @override
   final treks = <Trek>[].obs;
   final loading = false.obs;
+  @override
   final saving = false.obs;
+
+  @override
+  bool get isAdmin => false;
   final error = RxnString();
 
   static const kinds = ['trek', 'experience', 'city_tour', 'safari'];
@@ -33,6 +40,7 @@ class GuideToursController extends GetxController {
     r.fold((f) => error.value = f.message, tours.assignAll);
   }
 
+  @override
   Future<bool> save(Map<String, dynamic> body, {int? id}) async {
     saving.value = true;
     final r = id == null ? await _repo.createTour(body) : await _repo.updateTour(id, body);

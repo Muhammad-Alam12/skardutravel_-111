@@ -16,6 +16,11 @@ class PlaceModel extends Place {
     super.tags,
     super.isFeatured,
     super.distanceKm,
+    super.approval,
+    super.submittedById,
+    super.address,
+    super.entryFee,
+    super.openingHours,
   });
 
   factory PlaceModel.fromJson(Map<String, dynamic> j) => PlaceModel(
@@ -31,6 +36,11 @@ class PlaceModel extends Place {
         tags: asMap(j['tags']),
         isFeatured: asBool(j['is_featured']),
         distanceKm: asDoubleOrNull(j['distance_km']),
+        approval: asString(j['approval'], 'approved'),
+        submittedById: asIntOrNull(j['submitted_by_id']),
+        address: asStringOrNull(j['address']),
+        entryFee: asDoubleOrNull(j['entry_fee']),
+        openingHours: asStringOrNull(j['opening_hours']),
       );
 
   Map<String, dynamic> toJson() => {
@@ -46,6 +56,11 @@ class PlaceModel extends Place {
         'tags': tags,
         'is_featured': isFeatured,
         'distance_km': distanceKm,
+        'approval': approval,
+        'submitted_by_id': submittedById,
+        'address': address,
+        'entry_fee': entryFee,
+        'opening_hours': openingHours,
       };
 
   static PlaceSeason seasonFromJson(Map<String, dynamic> j) => PlaceSeason(

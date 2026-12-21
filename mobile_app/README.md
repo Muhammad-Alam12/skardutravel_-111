@@ -62,6 +62,11 @@ lib/
     planner/    trip planner: days, members, expenses, split
     extras/     weather, emergency + SOS, live trip share, guides, budget, packing, fuel stops, events,
                 phrasebook, lost & found
+    my_places/  "Add a place" (photos, map pin, entry fee, hours) and "My places" with review status
+    offers/     live deals (Offers page, home strip, badges), partner/admin "My offers" with target picker
+    rentals/    "Rent a car" list with filters, detail with date range + total, shared vehicle form
+    admin/      admin & support panel: dashboard, analytics, approvals, manage listings, users, promo codes,
+                broadcast, events & guides
 test/            unit + widget tests (no network)
 ```
 
@@ -78,11 +83,33 @@ test/            unit + widget tests (no network)
 - Trip planner with group members, shared expenses and the split, budget calculator, packing checklist (saved on device),
   events, phrasebook (Urdu/Balti/Burushaski), lost & found, travel guides.
 - Chat per booking and notifications (websocket + offline queue).
+- Add a place: any signed-in traveler can add a lake, viewpoint, waterfall, café… with photos (uploaded to
+  `/api/uploads`), a map pin (tap or drag; "use my location"), address, entry fee and opening hours. It goes live after
+  admin approval; "My places" (Profile) shows pending / approved / rejected and lets you edit (back to pending) or delete.
+  Entry points: Home tools grid, the map's add-place button, Profile. Place detail shows address, entry fee and hours.
+- Offers: Offers page and a Home strip of live deals, "-20%" badges on hotel cards, hotel/tour detail and rental cards.
+  Partners manage their own offers (Partner area → My offers: pick one of their hotels / vehicles / tours);
+  the admin can also post app-wide offers. Bookings get the best live offer automatically (or a promo code, whichever
+  saves more).
+- Rent a car: cars, jeeps, 4x4s and coasters by the day, with or without a driver; filters for dates, driver /
+  self-drive, type, city, seats, max price and sort. Detail shows availability and the total for the chosen dates, and
+  books through the normal booking flow (`type: rental`). Drivers set rent per day, self-drive, fuel, city and features
+  on their vehicles and can edit or delete them.
+- Hotel extra details: check-in/out times, policies, meal plans and extra services (with prices), WhatsApp, email and
+  website. Guests tick extras on the booking form (priced per stay); the WhatsApp button opens `wa.me`.
+- Admin panel (Profile → Admin panel, only for `admin` / `support`): dashboard numbers incl. pending items, analytics,
+  approval queues (hotels, vehicles, tours, places, road reports, posts), manage every listing (search, create, edit,
+  delete; add/edit rooms; fixed routes), users (role, verification, block, create, delete), promo codes, broadcast
+  notifications, events and guides. The hotel, tour and vehicle forms are shared with the partner screens.
+- Free hosting friendly: 60 s timeouts and a "Server is waking up, please wait…" banner while the sleeping server
+  starts.
 - Profile: edit, English/Urdu toggle (persisted), dark mode, referral code sharing, favorites, loyalty points, badges.
 - Partner area by role:
   - Host: my hotels, add/edit hotel (photos, location), room types, block dates, incoming bookings
     (confirm / reject / complete / mark paid), QR check-in scanner, earnings.
-  - Driver: driver mode (online toggle, open requests, vehicles, fixed routes), bookings, earnings.
+  - Driver: driver mode (online toggle, open requests, vehicles incl. rental fields with edit/delete, fixed routes),
+    bookings, earnings.
+  - All partners: My offers (deals on their own listings).
   - Guide: my tours, add/edit tour, bookings, QR check-in, earnings.
 
 ## Run it
@@ -93,10 +120,13 @@ Requirements: Flutter (stable, Dart 3.3+), Android SDK for device builds, the ba
 cd mobile_app
 flutter create . --platforms android,ios --project-name skardu_travel --org com.skardutravel   # generates the platform folders (keeps our AndroidManifest.xml)
 flutter pub get
-flutter run --dart-define=API_BASE_URL=http://PC_IP:8000
+flutter run                                               # uses the hosted API
+flutter run --dart-define=API_BASE_URL=http://PC_IP:8000  # or your own backend
 ```
 
-- Android emulator: the default `http://10.0.2.2:8000` already points at your PC.
+- By default the app talks to `https://skardu-travel-api.onrender.com` (free plan: the first request after a quiet
+  spell can take ~50 s while the server wakes up; the app shows a banner meanwhile).
+- Android emulator with a local backend: `--dart-define=API_BASE_URL=http://10.0.2.2:8000`.
 - Real phone on the same Wi-Fi: use your PC's LAN IP (`ipconfig` / `ip addr`), and start the backend with `--host 0.0.0.0`.
 - Cleartext HTTP is allowed in `AndroidManifest.xml` for local testing; use HTTPS in production.
 - iOS: after `flutter create`, add `NSLocationWhenInUseUsageDescription`, `NSCameraUsageDescription` and
@@ -106,7 +136,7 @@ Optional build-time settings:
 
 | define | default | use |
 |---|---|---|
-| `API_BASE_URL` | `http://10.0.2.2:8000` | backend address |
+| `API_BASE_URL` | `https://skardu-travel-api.onrender.com` | backend address |
 | `TILE_URL` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | raster tile server |
 
 Checks:

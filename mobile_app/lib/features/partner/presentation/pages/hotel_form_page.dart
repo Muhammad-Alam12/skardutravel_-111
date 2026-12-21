@@ -5,9 +5,12 @@ import 'package:skardu_travel/core/utils/validators.dart';
 import 'package:skardu_travel/core/widgets/app_network_image.dart';
 import 'package:skardu_travel/features/hotels/domain/entities/hotel.dart';
 
+import '../controllers/editors.dart';
 import '../controllers/host_hotels_controller.dart';
+import '../widgets/priced_options_editor.dart';
 
 /// Create or edit a hotel. Argument: the [Hotel] to edit, or nothing for a new one.
+/// The admin panel opens it with [AdminFormArgs] and its own [HotelEditor].
 class HotelFormPage extends StatefulWidget {
   const HotelFormPage({super.key});
 
@@ -16,8 +19,10 @@ class HotelFormPage extends StatefulWidget {
 }
 
 class _HotelFormPageState extends State<HotelFormPage> {
-  final c = Get.find<HostHotelsController>();
-  final Hotel? hotel = Get.arguments is Hotel ? Get.arguments as Hotel : null;
+  final Object? _arg = Get.arguments;
+  late final HotelEditor c =
+      isAdminArgs(_arg) ? Get.find<HotelEditor>(tag: adminEditorTag) : Get.find<HostHotelsController>();
+  late final Hotel? hotel = hotelFromArgs(_arg);
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: hotel?.name ?? '');
   late final _desc = TextEditingController(text: hotel?.description ?? '');
@@ -30,13 +35,23 @@ class _HotelFormPageState extends State<HotelFormPage> {
   late String _type = hotel?.type ?? 'hotel';
   late final Set<String> _amenities = {...?hotel?.amenities};
   late final List<String> _photos = [...?hotel?.photos];
+  late final _checkIn = TextEditingController(text: hotel?.checkInTime ?? '14:00');
+  late final _checkOut = TextEditingController(text: hotel?.checkOutTime ?? '12:00');
+  late final _policies = TextEditingController(text: hotel?.policies ?? '');
+  late final _whatsapp = TextEditingController(text: hotel?.whatsapp ?? '');
+  late final _email = TextEditingController(text: hotel?.email ?? '');
+  late final _website = TextEditingController(text: hotel?.website ?? '');
+  late final _ownerId = TextEditingController();
+  late List<PricedOption> _meals = [...?hotel?.mealPlans];
+  late List<PricedOption> _services = [...?hotel?.extraServices];
+  bool _approved = true;
 
   static const types = ['hotel', 'guesthouse', 'camp', 'homestay', 'resort'];
   static const amenities = ['wifi', 'parking', 'heating', 'hot_water', 'restaurant', 'generator', 'lake_view', 'family_rooms'];
 
   @override
   void dispose() {
-    for (final t in [_name, _desc, _address, _city, _phone, _lat, _lng, _cancelHours]) {
+    for (final t in [_name, _desc, _address, _city, _phone, _lat, _lng, _cancelHours, _checkIn, _checkOut, _policies, _whatsapp, _email, _website, _ownerId]) {
       t.dispose();
     }
     super.dispose();
@@ -56,6 +71,17 @@ class _HotelFormPageState extends State<HotelFormPage> {
     if (url != null) setState(() => _photos.add(url));
   }
 
+  static String? _opt(TextEditingController t) => t.text.trim().isEmpty ? null : t.text.trim();
+
+  Future<void> _pickTime(TextEditingController t) async {
+    final parts = t.text.split(':');
+    final initial = TimeOfDay(hour: int.tryParse(parts.first) ?? 12, minute: parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0);
+    final picked = await showTimePicker(context: context, initialTime: initial);
+    if (picked != null) {
+      setState(() => t.text = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}');
+    }
+  }
+
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     final ok = await c.saveHotel({
@@ -70,6 +96,18 @@ class _HotelFormPageState extends State<HotelFormPage> {
       'photos': _photos,
       'phone': _phone.text.trim(),
       'free_cancellation_hours': int.tryParse(_cancelHours.text.trim()) ?? 24,
+      'check_in_time': _opt(_checkIn),
+      'check_out_time': _opt(_checkOut),
+      'policies': _opt(_policies),
+      'meal_plans': _meals.map((o) => o.toJson()).toList(),
+      'extra_services': _services.map((o) => o.toJson()).toList(),
+      'whatsapp': _opt(_whatsapp),
+      'email': _opt(_email),
+      'website': _opt(_website),
+      if (c.isAdmin && hotel == null) ...{
+        if (int.tryParse(_ownerId.text.trim()) != null) 'owner_id': int.parse(_ownerId.text.trim()),
+        'approved': _approved,
+      },
     }, id: hotel?.id);
     if (ok) Get.back();
   }
@@ -107,6 +145,48 @@ class _HotelFormPageState extends State<HotelFormPage> {
           const SizedBox(height: 12),
           TextFormField(controller: _cancelHours, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Free cancellation (hours before check-in, 0 = none)'), validator: Validators.number),
           const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: TextFormField(
+                controller: _checkIn,
+                readOnly: true,
+                onTap: () => _pickTime(_checkIn),
+                decoration: InputDecoration(labelText: 'check_in_time'.tr, suffixIcon: const Icon(Icons.schedule)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextFormField(
+                controller: _checkOut,
+                readOnly: true,
+                onTap: () => _pickTime(_checkOut),
+                decoration: InputDecoration(labelText: 'check_out_time'.tr, suffixIcon: const Icon(Icons.schedule)),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          TextFormField(controller: _policies, maxLines: 3, decoration: InputDecoration(labelText: 'policies'.tr, hintText: 'No smoking, pets allowed, ID required...')),
+          const SizedBox(height: 12),
+          TextFormField(controller: _whatsapp, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'WhatsApp', hintText: '0300 1234567')),
+          const SizedBox(height: 12),
+          TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: 'email'.tr)),
+          const SizedBox(height: 12),
+          TextFormField(controller: _website, keyboardType: TextInputType.url, decoration: InputDecoration(labelText: 'website'.tr)),
+          const SizedBox(height: 16),
+          PricedOptionsEditor(
+            title: 'meal_plans'.tr,
+            hint: 'Breakfast, half board, full board...',
+            initial: _meals,
+            onChanged: (l) => _meals = l,
+          ),
+          const SizedBox(height: 8),
+          PricedOptionsEditor(
+            title: 'extra_services'.tr,
+            hint: 'Airport pickup, bonfire, jeep to Deosai...',
+            initial: _services,
+            onChanged: (l) => _services = l,
+          ),
+          const SizedBox(height: 12),
           const Text('Amenities'),
           Wrap(spacing: 6, children: amenities
               .map((a) => FilterChip(
@@ -131,9 +211,14 @@ class _HotelFormPageState extends State<HotelFormPage> {
               OutlinedButton(onPressed: _addPhoto, child: const Icon(Icons.add_a_photo_outlined)),
             ]),
           ),
+          if (c.isAdmin && hotel == null) ...[
+            const SizedBox(height: 12),
+            TextFormField(controller: _ownerId, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'owner_user_id'.tr, helperText: 'owner_hint'.tr)),
+            SwitchListTile(contentPadding: EdgeInsets.zero, title: Text('approve_now'.tr), value: _approved, onChanged: (x) => setState(() => _approved = x)),
+          ],
           const SizedBox(height: 20),
           Obx(() => FilledButton(onPressed: c.saving.value ? null : _save, child: Text('save'.tr))),
-          if (hotel == null)
+          if (hotel == null && !c.isAdmin)
             const Padding(
               padding: EdgeInsets.only(top: 8),
               child: Text('New hotels are reviewed by our team before they are shown to travelers.'),

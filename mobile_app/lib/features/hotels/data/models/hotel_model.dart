@@ -61,7 +61,26 @@ class HotelModel extends Hotel {
     super.distanceKm,
     super.rooms,
     super.badges,
+    super.checkInTime,
+    super.checkOutTime,
+    super.policies,
+    super.mealPlans,
+    super.extraServices,
+    super.whatsapp,
+    super.email,
+    super.website,
+    super.approval,
   });
+
+  static List<PricedOption> optionsFromJson(dynamic v) => asMapList(v)
+      .where((m) => asString(m['name']).trim().isNotEmpty)
+      .map((m) => PricedOption(asString(m['name']).trim(), asDouble(m['price'])))
+      .toList();
+
+  static String? _blank(dynamic v) {
+    final s = asStringOrNull(v);
+    return s == null || s.trim().isEmpty ? null : s;
+  }
 
   factory HotelModel.fromJson(Map<String, dynamic> j) => HotelModel(
         id: asInt(j['id']),
@@ -83,6 +102,15 @@ class HotelModel extends Hotel {
         distanceKm: asDoubleOrNull(j['distance_km']),
         rooms: asMapList(j['rooms']).map(RoomModel.fromJson).toList(),
         badges: asStringList(j['badges']),
+        checkInTime: _blank(j['check_in_time']),
+        checkOutTime: _blank(j['check_out_time']),
+        policies: _blank(j['policies']),
+        mealPlans: optionsFromJson(j['meal_plans']),
+        extraServices: optionsFromJson(j['extra_services']),
+        whatsapp: _blank(j['whatsapp']),
+        email: _blank(j['email']),
+        website: _blank(j['website']),
+        approval: asString(j['approval'], 'approved'),
       );
 
   Map<String, dynamic> toJson() => {
@@ -105,5 +133,14 @@ class HotelModel extends Hotel {
         'distance_km': distanceKm,
         'rooms': rooms.map((r) => r is RoomModel ? r.toJson() : <String, dynamic>{'id': r.id}).toList(),
         'badges': badges,
+        'check_in_time': checkInTime,
+        'check_out_time': checkOutTime,
+        'policies': policies,
+        'meal_plans': mealPlans.map((o) => o.toJson()).toList(),
+        'extra_services': extraServices.map((o) => o.toJson()).toList(),
+        'whatsapp': whatsapp,
+        'email': email,
+        'website': website,
+        'approval': approval,
       };
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/utils/formatters.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
 
@@ -43,44 +44,31 @@ class DriverPage extends GetView<DriverController> {
     ));
   }
 
-  void _vehicleDialog() {
-    final model = TextEditingController();
-    final plate = TextEditingController();
-    final seats = TextEditingController(text: '4');
-    final type = 'car'.obs;
-    Get.dialog(AlertDialog(
-      title: const Text('Add vehicle'),
-      content: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Obx(() => Wrap(spacing: 6, children: [
-                for (final t in ['car', 'jeep', '4x4', 'coaster', 'bike'])
-                  ChoiceChip(label: Text(t), selected: type.value == t, onSelected: (_) => type.value = t),
-              ])),
-          TextField(controller: model, decoration: const InputDecoration(labelText: 'Make & model (e.g. Toyota Prado)')),
-          TextField(controller: plate, decoration: const InputDecoration(labelText: 'Plate number')),
-          TextField(controller: seats, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Seats')),
-        ]),
-      ),
-      actions: [
-        TextButton(onPressed: Get.back, child: const Text('Cancel')),
-        FilledButton(
-          onPressed: () async {
-            if (model.text.trim().isEmpty) return;
-            final ok = await controller.addVehicle({
-              'type': type.value,
-              'make_model': model.text.trim(),
-              'plate_number': plate.text.trim(),
-              'seats': int.tryParse(seats.text) ?? 4,
-              'photos': <String>[],
-              'documents': <String>[],
-            });
-            if (ok) Get.back();
-          },
-          child: const Text('Save'),
-        ),
-      ],
-    ));
+  /// Add (or edit) a vehicle on the full form, which includes the car-rental fields.
+  Future<void> _vehicleForm([Vehicle? v]) async {
+    final body = await Get.toNamed(Routes.vehicleForm, arguments: v);
+    if (body is! Map<String, dynamic>) return;
+    if (v == null) {
+      await controller.addVehicle(body);
+    } else {
+      await controller.updateVehicle(v.id, body);
+    }
   }
+
+  void _confirmDeleteVehicle(Vehicle v) => Get.dialog(AlertDialog(
+        title: Text('delete'.tr),
+        content: Text('Remove ${v.makeModel}?'),
+        actions: [
+          TextButton(onPressed: Get.back, child: Text('cancel'.tr)),
+          FilledButton(
+            onPressed: () {
+              Get.back();
+              controller.deleteVehicle(v);
+            },
+            child: Text('delete'.tr),
+          ),
+        ],
+      ));
 
   void _routeDialog() {
     if (controller.vehicles.isEmpty) {
@@ -173,7 +161,7 @@ class DriverPage extends GetView<DriverController> {
                     ),
             ),
             Scaffold(
-              floatingActionButton: FloatingActionButton(onPressed: _vehicleDialog, child: const Icon(Icons.add)),
+              floatingActionButton: FloatingActionButton(onPressed: _vehicleForm, child: const Icon(Icons.add)),
               body: controller.vehicles.isEmpty
                   ? const EmptyView(message: 'No vehicles yet')
                   : ListView(
@@ -183,8 +171,22 @@ class DriverPage extends GetView<DriverController> {
                                 child: ListTile(
                                   leading: const Icon(Icons.directions_car),
                                   title: Text(v.makeModel),
-                                  subtitle: Text('${v.type} · ${v.seats} seats · ${v.plateNumber ?? ''}'),
-                                  trailing: v.status == null ? null : StatusChip(v.status!),
+                                  subtitle: Text([
+                                    '${v.type} · ${v.seats} seats · ${v.plateNumber ?? ''}',
+                                    if (v.forRent) '${'rent_per_day'.tr}: ${Fmt.pkr(v.rentPerDay!)}',
+                                  ].join('\n')),
+                                  isThreeLine: v.forRent,
+                                  onTap: () => _vehicleForm(v),
+                                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                                    if (v.status != null) StatusChip(v.status!),
+                                    PopupMenuButton<String>(
+                                      onSelected: (a) => a == 'edit' ? _vehicleForm(v) : _confirmDeleteVehicle(v),
+                                      itemBuilder: (_) => [
+                                        PopupMenuItem(value: 'edit', child: Text('edit'.tr)),
+                                        PopupMenuItem(value: 'delete', child: Text('delete'.tr)),
+                                      ],
+                                    ),
+                                  ]),
                                 ),
                               ))
                           .toList(),

@@ -7,6 +7,7 @@ import 'package:skardu_travel/core/widgets/badge_chips.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
 import 'package:skardu_travel/features/feedback/presentation/widgets/favorite_button.dart';
 import 'package:skardu_travel/features/feedback/presentation/widgets/reviews_section.dart';
+import 'package:skardu_travel/features/offers/presentation/widgets/offer_widgets.dart';
 
 import '../../domain/entities/hotel.dart';
 import '../controllers/hotel_detail_controller.dart';
@@ -52,7 +53,10 @@ class HotelDetailPage extends GetView<HotelDetailController> {
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(h.name, style: t.headlineSmall),
+                Row(children: [
+                  Expanded(child: Text(h.name, style: t.headlineSmall)),
+                  OfferBadge(targetType: 'hotel', targetId: h.id),
+                ]),
                 const SizedBox(height: 4),
                 Text([h.type, h.address ?? h.city ?? ''].where((s) => s.isNotEmpty).join(' · '), style: t.bodyMedium),
                 const SizedBox(height: 8),
@@ -71,6 +75,25 @@ class HotelDetailPage extends GetView<HotelDetailController> {
                   Text('Free cancellation up to ${h.freeCancellationHours} h before check-in',
                       style: t.bodySmall?.copyWith(color: Colors.green.shade700)),
                 if (h.description != null) ...[const SizedBox(height: 12), Text(h.description!)],
+                _HotelContact(h),
+                Obx(() {
+                  final list = controller.offers;
+                  if (list.isEmpty) return const SizedBox.shrink();
+                  return Column(
+                    children: list
+                        .map((o) => Card(
+                              color: Colors.red.shade50,
+                              child: ListTile(
+                                leading: const Icon(Icons.local_offer, color: Colors.red),
+                                title: Text(o.title),
+                                subtitle: Text(o.description ?? 'offer_auto_applied'.tr),
+                                trailing: OfferBadge.chip(o),
+                              ),
+                            ))
+                        .toList(),
+                  );
+                }),
+                if (h.hasExtraDetails) _HotelExtras(h),
                 if (h.amenities.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   Wrap(spacing: 6, runSpacing: 6, children: h.amenities.map((a) => Chip(label: Text(a.replaceAll('_', ' ')))).toList()),
@@ -102,6 +125,91 @@ class HotelDetailPage extends GetView<HotelDetailController> {
           ),
         ]);
       }),
+    );
+  }
+}
+
+/// WhatsApp, email and website buttons (shown only when the host filled them in).
+class _HotelContact extends StatelessWidget {
+  const _HotelContact(this.h);
+  final Hotel h;
+
+  @override
+  Widget build(BuildContext context) {
+    final wa = h.whatsappUrl;
+    if (wa == null && h.email == null && h.website == null) return const SizedBox.shrink();
+    final site = h.website;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(spacing: 8, runSpacing: 4, children: [
+        if (wa != null)
+          FilledButton.tonalIcon(
+            onPressed: () => launchUrl(Uri.parse(wa), mode: LaunchMode.externalApplication),
+            icon: const Icon(Icons.chat),
+            label: const Text('WhatsApp'),
+          ),
+        if (h.email != null)
+          OutlinedButton.icon(
+            onPressed: () => launchUrl(Uri(scheme: 'mailto', path: h.email)),
+            icon: const Icon(Icons.email_outlined),
+            label: Text('email'.tr),
+          ),
+        if (site != null)
+          OutlinedButton.icon(
+            onPressed: () => launchUrl(Uri.parse(site.startsWith('http') ? site : 'https://$site'), mode: LaunchMode.externalApplication),
+            icon: const Icon(Icons.language),
+            label: Text('website'.tr),
+          ),
+      ]),
+    );
+  }
+}
+
+/// Check-in/out times, house policies, meal plans and extra services.
+class _HotelExtras extends StatelessWidget {
+  const _HotelExtras(this.h);
+  final Hotel h;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    Widget options(String title, List<PricedOption> list) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const SizedBox(height: 8),
+          Text(title, style: t.titleSmall),
+          ...list.map((o) => Row(children: [
+                const Icon(Icons.check, size: 16),
+                const SizedBox(width: 6),
+                Expanded(child: Text(o.name)),
+                Text(o.price > 0 ? Fmt.pkr(o.price) : 'free'.tr, style: const TextStyle(fontWeight: FontWeight.w600)),
+              ])),
+        ]);
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (h.checkInTime != null || h.checkOutTime != null)
+            Row(children: [
+              const Icon(Icons.schedule, size: 18),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text([
+                  if (h.checkInTime != null) '${'check_in_time'.tr}: ${h.checkInTime}',
+                  if (h.checkOutTime != null) '${'check_out_time'.tr}: ${h.checkOutTime}',
+                ].join('   ')),
+              ),
+            ]),
+          if (h.mealPlans.isNotEmpty) options('meal_plans'.tr, h.mealPlans),
+          if (h.extraServices.isNotEmpty) options('extra_services'.tr, h.extraServices),
+          if (h.policies?.isNotEmpty ?? false) ...[
+            const SizedBox(height: 8),
+            Text('policies'.tr, style: t.titleSmall),
+            Text(h.policies!),
+          ],
+          if (h.extras.isNotEmpty)
+            Padding(padding: const EdgeInsets.only(top: 6), child: Text('extras_at_booking'.tr, style: t.bodySmall)),
+        ]),
+      ),
     );
   }
 }

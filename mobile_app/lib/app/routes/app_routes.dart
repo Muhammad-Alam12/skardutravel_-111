@@ -61,4 +61,26 @@ abstract class Routes {
   static const events = '/tools/events';
   static const phrasebook = '/tools/phrasebook';
   static const lostFound = '/tools/lost-found';
+
+  // places added by travelers
+  static const addPlace = '/places/add';
+  static const myPlaces = '/places/mine';
+
+  // offers & car rentals
+  static const offers = '/offers';
+  static const myOffers = '/partner/offers';
+  static const offerForm = '/partner/offers/form';
+  static const rentals = '/rentals';
+  static const rentalDetail = '/rentals/detail';
+  static const vehicleForm = '/partner/vehicles/form';
+
+  // admin panel (admin / support only)
+  static const admin = '/admin';
+  static const adminApprovals = '/admin/approvals';
+  static const adminManage = '/admin/manage';
+  static const adminUsers = '/admin/users';
+  static const adminPromo = '/admin/promo';
+  static const adminBroadcast = '/admin/broadcast';
+  static const adminAnalytics = '/admin/analytics';
+  static const adminContent = '/admin/content';
 }

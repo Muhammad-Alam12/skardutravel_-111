@@ -63,8 +63,20 @@ class ProfilePage extends GetView<ProfileController> {
                 onTap: () => Get.toNamed(Routes.partner),
               ),
             ),
+          if (u.isStaff)
+            Card(
+              color: Theme.of(context).colorScheme.tertiaryContainer,
+              child: ListTile(
+                leading: const Icon(Icons.admin_panel_settings_outlined),
+                title: Text('admin_panel'.tr),
+                subtitle: Text('admin_panel_hint'.tr),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Get.toNamed(Routes.admin),
+              ),
+            ),
           _tile(Icons.edit_outlined, 'edit_profile'.tr, () => Get.toNamed(Routes.editProfile)),
           _tile(Icons.favorite_outline, 'favorites'.tr, () => Get.toNamed(Routes.favorites)),
+          _tile(Icons.add_location_alt_outlined, 'my_places'.tr, () => Get.toNamed(Routes.myPlaces)),
           _tile(Icons.notifications_outlined, 'notifications'.tr, () => Get.toNamed(Routes.notifications)),
           _tile(Icons.download_for_offline_outlined, 'Offline maps', () => Get.toNamed(Routes.offlineRegions)),
           Card(

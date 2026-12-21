@@ -1,4 +1,4 @@
-/// App user. `role` decides which partner tools are shown: user | host | driver | guide.
+/// App user. `role` decides which tools are shown: user | host | driver | guide | admin | support.
 class User {
   final int id;
   final String? email;
@@ -39,6 +39,9 @@ class User {
   bool get isGuide => role == 'guide';
   bool get isPartner => isHost || isDriver || isGuide;
   bool get isVerified => verification == 'approved';
+  bool get isAdmin => role == 'admin';
+  /// Admin or support: may open the admin panel.
+  bool get isStaff => role == 'admin' || role == 'support';
 
   String get initials {
     final parts = fullName.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();

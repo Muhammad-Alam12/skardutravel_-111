@@ -4,6 +4,9 @@ import 'package:skardu_travel/core/network/network_info.dart';
 import 'package:skardu_travel/core/network/realtime_service.dart';
 import 'package:skardu_travel/core/offline/offline_queue.dart';
 import 'package:skardu_travel/core/storage/local_storage.dart';
+import 'package:skardu_travel/features/admin/data/datasources/admin_remote_data_source.dart';
+import 'package:skardu_travel/features/admin/data/repositories/admin_repository_impl.dart';
+import 'package:skardu_travel/features/admin/domain/repositories/admin_repository.dart';
 import 'package:skardu_travel/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:skardu_travel/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:skardu_travel/features/auth/data/repositories/auth_repository_impl.dart';
@@ -28,6 +31,14 @@ import 'package:skardu_travel/features/map/domain/repositories/map_repository.da
 import 'package:skardu_travel/features/messaging/data/datasources/messaging_remote_data_source.dart';
 import 'package:skardu_travel/features/messaging/data/repositories/messaging_repository_impl.dart';
 import 'package:skardu_travel/features/messaging/domain/repositories/messaging_repository.dart';
+import 'package:skardu_travel/features/my_places/data/datasources/my_places_remote_data_source.dart';
+import 'package:skardu_travel/features/my_places/data/repositories/my_places_repository_impl.dart';
+import 'package:skardu_travel/features/my_places/domain/repositories/my_places_repository.dart';
+import 'package:skardu_travel/features/offers/data/datasources/offers_remote_data_source.dart';
+import 'package:skardu_travel/features/offers/data/repositories/offers_repository_impl.dart';
+import 'package:skardu_travel/features/offers/domain/repositories/offers_repository.dart';
+import 'package:skardu_travel/features/offers/domain/usecases/offer_usecases.dart';
+import 'package:skardu_travel/features/offers/presentation/controllers/offers_store.dart';
 import 'package:skardu_travel/features/partner/data/datasources/partner_remote_data_source.dart';
 import 'package:skardu_travel/features/partner/data/repositories/partner_repository_impl.dart';
 import 'package:skardu_travel/features/partner/domain/repositories/partner_repository.dart';
@@ -37,6 +48,9 @@ import 'package:skardu_travel/features/places/domain/repositories/places_reposit
 import 'package:skardu_travel/features/planner/data/datasources/planner_remote_data_source.dart';
 import 'package:skardu_travel/features/planner/data/repositories/planner_repository_impl.dart';
 import 'package:skardu_travel/features/planner/domain/repositories/planner_repository.dart';
+import 'package:skardu_travel/features/rentals/data/datasources/rentals_remote_data_source.dart';
+import 'package:skardu_travel/features/rentals/data/repositories/rentals_repository_impl.dart';
+import 'package:skardu_travel/features/rentals/domain/repositories/rentals_repository.dart';
 import 'package:skardu_travel/features/rides/data/datasources/rides_remote_data_source.dart';
 import 'package:skardu_travel/features/rides/data/repositories/rides_repository_impl.dart';
 import 'package:skardu_travel/features/rides/domain/repositories/rides_repository.dart';
@@ -89,5 +103,12 @@ class InitialBinding extends Bindings {
     Get.put<MessagingRepository>(MessagingRepositoryImpl(MessagingRemoteDataSource(api), queue), permanent: true);
     Get.put<PlannerRepository>(PlannerRepositoryImpl(PlannerRemoteDataSource(api), storage), permanent: true);
     Get.put<PartnerRepository>(PartnerRepositoryImpl(PartnerRemoteDataSource(api), storage), permanent: true);
+    Get.put<MyPlacesRepository>(MyPlacesRepositoryImpl(MyPlacesRemoteDataSource(api)), permanent: true);
+    final offers = Get.put<OffersRepository>(OffersRepositoryImpl(OffersRemoteDataSource(api)), permanent: true);
+    Get.put<RentalsRepository>(RentalsRepositoryImpl(RentalsRemoteDataSource(api)), permanent: true);
+    Get.put<AdminRepository>(AdminRepositoryImpl(AdminRemoteDataSource(api)), permanent: true);
+
+    // app-wide cache of live offers (badges on cards, home strip)
+    Get.put(OffersStore(GetLiveOffers(offers)), permanent: true);
   }
 }

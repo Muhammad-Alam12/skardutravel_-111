@@ -17,6 +17,8 @@ abstract class RidesRemoteDataSource {
   Future<void> makeOffer(int requestId, Map<String, dynamic> body);
   Future<List<VehicleModel>> vehicles();
   Future<VehicleModel> addVehicle(Map<String, dynamic> body);
+  Future<VehicleModel> updateVehicle(int id, Map<String, dynamic> body);
+  Future<void> deleteVehicle(int id);
   Future<List<FixedRouteModel>> myRoutes();
   Future<void> addRoute(Map<String, dynamic> body);
   Future<void> deleteRoute(int id);
@@ -68,6 +70,13 @@ class RidesRemoteDataSourceImpl implements RidesRemoteDataSource {
   @override
   Future<VehicleModel> addVehicle(Map<String, dynamic> body) async =>
       VehicleModel.fromJson(asMap(await _api.post('/driver/vehicles', body: body)));
+
+  @override
+  Future<VehicleModel> updateVehicle(int id, Map<String, dynamic> body) async =>
+      VehicleModel.fromJson(asMap(await _api.patch('/driver/vehicles/$id', body: body)));
+
+  @override
+  Future<void> deleteVehicle(int id) async => _api.delete('/driver/vehicles/$id');
 
   @override
   Future<List<FixedRouteModel>> myRoutes() async =>

@@ -1,4 +1,10 @@
 import 'package:get/get.dart';
+import 'package:skardu_travel/features/admin/presentation/bindings/admin_binding.dart';
+import 'package:skardu_travel/features/admin/presentation/pages/admin_approvals_page.dart';
+import 'package:skardu_travel/features/admin/presentation/pages/admin_home_page.dart';
+import 'package:skardu_travel/features/admin/presentation/pages/admin_manage_page.dart';
+import 'package:skardu_travel/features/admin/presentation/pages/admin_tools_pages.dart';
+import 'package:skardu_travel/features/admin/presentation/pages/admin_users_page.dart';
 import 'package:skardu_travel/features/auth/presentation/bindings/auth_binding.dart';
 import 'package:skardu_travel/features/auth/presentation/pages/login_page.dart';
 import 'package:skardu_travel/features/auth/presentation/pages/register_page.dart';
@@ -27,6 +33,13 @@ import 'package:skardu_travel/features/map/presentation/pages/offline_regions_pa
 import 'package:skardu_travel/features/messaging/presentation/bindings/messaging_binding.dart';
 import 'package:skardu_travel/features/messaging/presentation/pages/chat_page.dart';
 import 'package:skardu_travel/features/messaging/presentation/pages/notifications_page.dart';
+import 'package:skardu_travel/features/my_places/presentation/bindings/my_places_binding.dart';
+import 'package:skardu_travel/features/my_places/presentation/pages/add_place_page.dart';
+import 'package:skardu_travel/features/my_places/presentation/pages/my_places_page.dart';
+import 'package:skardu_travel/features/offers/presentation/bindings/offers_binding.dart';
+import 'package:skardu_travel/features/offers/presentation/pages/my_offers_page.dart';
+import 'package:skardu_travel/features/offers/presentation/pages/offer_form_page.dart';
+import 'package:skardu_travel/features/offers/presentation/pages/offers_page.dart';
 import 'package:skardu_travel/features/partner/presentation/bindings/partner_binding.dart';
 import 'package:skardu_travel/features/partner/presentation/pages/earnings_page.dart';
 import 'package:skardu_travel/features/partner/presentation/pages/guide_tours_page.dart';
@@ -48,6 +61,10 @@ import 'package:skardu_travel/features/profile/presentation/bindings/profile_bin
 import 'package:skardu_travel/features/profile/presentation/pages/become_partner_page.dart';
 import 'package:skardu_travel/features/profile/presentation/pages/edit_profile_page.dart';
 import 'package:skardu_travel/features/profile/presentation/pages/favorites_page.dart';
+import 'package:skardu_travel/features/rentals/presentation/bindings/rentals_binding.dart';
+import 'package:skardu_travel/features/rentals/presentation/pages/rental_detail_page.dart';
+import 'package:skardu_travel/features/rentals/presentation/pages/rentals_page.dart';
+import 'package:skardu_travel/features/rentals/presentation/pages/vehicle_form_page.dart';
 import 'package:skardu_travel/features/rides/presentation/bindings/rides_binding.dart';
 import 'package:skardu_travel/features/rides/presentation/pages/create_ride_page.dart';
 import 'package:skardu_travel/features/rides/presentation/pages/driver_page.dart';
@@ -127,5 +144,27 @@ class AppPages {
     GetPage(name: Routes.events, page: () => const EventsPage(), binding: EventsBinding()),
     GetPage(name: Routes.phrasebook, page: () => const PhrasebookPage(), binding: PhrasebookBinding()),
     GetPage(name: Routes.lostFound, page: () => const LostFoundPage(), binding: LostFoundBinding()),
+
+    // places added by travelers
+    GetPage(name: Routes.addPlace, page: () => const AddPlacePage(), binding: AddPlaceBinding()),
+    GetPage(name: Routes.myPlaces, page: () => const MyPlacesPage(), binding: MyPlacesBinding()),
+
+    // offers & car rentals
+    GetPage(name: Routes.offers, page: () => const OffersPage()),
+    GetPage(name: Routes.myOffers, page: () => const MyOffersPage(), binding: MyOffersBinding()),
+    GetPage(name: Routes.offerForm, page: () => const OfferFormPage(), binding: MyOffersBinding()),
+    GetPage(name: Routes.rentals, page: () => const RentalsPage(), binding: RentalsBinding()),
+    GetPage(name: Routes.rentalDetail, page: () => const RentalDetailPage(), binding: RentalDetailBinding()),
+    GetPage(name: Routes.vehicleForm, page: () => const VehicleFormPage()),
+
+    // admin panel
+    GetPage(name: Routes.admin, page: () => const AdminHomePage(), binding: AdminBinding()),
+    GetPage(name: Routes.adminApprovals, page: () => const AdminApprovalsPage(), binding: AdminBinding()),
+    GetPage(name: Routes.adminManage, page: () => const AdminManagePage(), binding: AdminBinding()),
+    GetPage(name: Routes.adminUsers, page: () => const AdminUsersPage(), binding: AdminBinding()),
+    GetPage(name: Routes.adminPromo, page: () => const AdminPromoPage(), binding: AdminBinding()),
+    GetPage(name: Routes.adminBroadcast, page: () => const AdminBroadcastPage(), binding: AdminBinding()),
+    GetPage(name: Routes.adminAnalytics, page: () => const AdminAnalyticsPage(), binding: AdminBinding()),
+    GetPage(name: Routes.adminContent, page: () => const AdminContentPage(), binding: AdminBinding()),
   ];
 }

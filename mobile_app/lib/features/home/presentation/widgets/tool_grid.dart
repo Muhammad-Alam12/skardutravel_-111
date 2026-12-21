@@ -17,6 +17,8 @@ class ToolGrid extends StatelessWidget {
   static const items = [
     ToolItem('hotels', Icons.hotel_outlined, Routes.hotels),
     ToolItem('rides', Icons.directions_car_outlined, Routes.rides),
+    ToolItem('rent_a_car', Icons.car_rental, Routes.rentals),
+    ToolItem('offers', Icons.local_offer_outlined, Routes.offers, color: Colors.redAccent),
     ToolItem('tours', Icons.tour_outlined, Routes.tours),
     ToolItem('treks', Icons.hiking, Routes.treks),
     ToolItem('weather', Icons.cloud_outlined, Routes.weather),
@@ -30,6 +32,7 @@ class ToolGrid extends StatelessWidget {
     ToolItem('lost_found', Icons.search_off, Routes.lostFound),
     ToolItem('road_status', Icons.traffic_outlined, Routes.roads),
     ToolItem('fuel_stops', Icons.local_gas_station_outlined, Routes.fuelStops),
+    ToolItem('add_place', Icons.add_location_alt_outlined, Routes.addPlace),
   ];
 
   @override

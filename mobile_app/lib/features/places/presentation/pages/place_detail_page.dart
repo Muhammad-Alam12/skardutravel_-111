@@ -89,6 +89,7 @@ class PlaceDetailPage extends GetView<PlaceDetailController> {
                 const SizedBox(height: 4),
                 Text([p.category.replaceAll('_', ' '), if (p.distanceKm != null) Fmt.km(p.distanceKm)].join(' · '), style: t.bodyMedium),
                 if (p.description != null) ...[const SizedBox(height: 12), Text(p.description!)],
+                if (p.hasPracticalInfo) ...[const SizedBox(height: 12), _practicalCard(p)],
                 const SizedBox(height: 12),
                 _seasonCard(t),
                 Obx(() => controller.weather.value == null ? const SizedBox.shrink() : WeatherSummary(controller.weather.value!)),
@@ -107,6 +108,23 @@ class PlaceDetailPage extends GetView<PlaceDetailController> {
       );
     });
   }
+
+  /// Address, entry fee and opening hours (filled in by whoever added the place).
+  Widget _practicalCard(Place p) => Card(
+        child: Column(children: [
+          if (p.address?.isNotEmpty ?? false)
+            ListTile(dense: true, leading: const Icon(Icons.location_on_outlined), title: Text('address'.tr), subtitle: Text(p.address!)),
+          if (p.entryFee != null)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.confirmation_number_outlined),
+              title: Text('entry_fee'.tr),
+              subtitle: Text(p.entryFee! <= 0 ? 'free_entry'.tr : Fmt.pkr(p.entryFee!)),
+            ),
+          if (p.openingHours?.isNotEmpty ?? false)
+            ListTile(dense: true, leading: const Icon(Icons.schedule), title: Text('opening_hours'.tr), subtitle: Text(p.openingHours!)),
+        ]),
+      );
 
   Widget _seasonCard(TextTheme t) => Obx(() {
         final s = controller.season.value;

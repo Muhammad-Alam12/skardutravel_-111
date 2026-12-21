@@ -11,6 +11,12 @@ class Place {
   final Map<String, dynamic> tags;
   final bool isFeatured;
   final double? distanceKm;
+  // added by travelers: approval workflow + practical info
+  final String approval; // approved | pending | rejected
+  final int? submittedById;
+  final String? address;
+  final double? entryFee;
+  final String? openingHours;
 
   const Place({
     required this.id,
@@ -25,7 +31,16 @@ class Place {
     this.tags = const {},
     this.isFeatured = false,
     this.distanceKm,
+    this.approval = 'approved',
+    this.submittedById,
+    this.address,
+    this.entryFee,
+    this.openingHours,
   });
+
+  bool get isPending => approval == 'pending';
+  bool get hasPracticalInfo =>
+      (address?.isNotEmpty ?? false) || entryFee != null || (openingHours?.isNotEmpty ?? false);
 
   String? get cover => photos.isEmpty ? null : photos.first;
 

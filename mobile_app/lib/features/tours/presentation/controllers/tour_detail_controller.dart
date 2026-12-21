@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/features/bookings/domain/entities/booking_draft.dart';
+import 'package:skardu_travel/features/offers/presentation/controllers/offers_store.dart';
 
 import '../../domain/entities/tour.dart';
 import '../../domain/usecases/tour_usecases.dart';
@@ -28,6 +29,7 @@ class TourDetailController extends GetxController {
   void book() {
     final t = tour.value;
     if (t == null) return;
+    final offer = Get.isRegistered<OffersStore>() ? Get.find<OffersStore>().bestFor('tour', t.id) : null;
     Get.toNamed(Routes.bookingForm,
         arguments: BookingDraft(
           type: 'tour',
@@ -37,6 +39,8 @@ class TourDetailController extends GetxController {
           guests: 1,
           pricePerGuest: true,
           startDate: DateTime.now().add(const Duration(days: 3)),
+          offerPercent: offer?.discountPercent ?? 0,
+          offerTitle: offer?.title,
         ));
   }
 }

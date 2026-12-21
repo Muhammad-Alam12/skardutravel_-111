@@ -41,7 +41,27 @@ class _BookingFormPageState extends State<BookingFormPage> {
         Text(d.title, style: t.titleLarge),
         const SizedBox(height: 4),
         if (d.checkIn != null) Text('${Fmt.date(d.checkIn)} → ${Fmt.date(d.checkOut)}'),
-        if (d.type != 'hotel')
+        if (c.isRental)
+          Obx(() => ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.date_range),
+                title: Text('${Fmt.date(c.startDate.value)} → ${Fmt.date(c.endDate.value)}'),
+                subtitle: Text('${c.rentalDays} ${'days'.tr} × ${Fmt.pkr(d.unitPrice)}'),
+                trailing: const Icon(Icons.edit_calendar),
+                onTap: () async {
+                  final now = DateTime.now();
+                  final today = DateTime(now.year, now.month, now.day);
+                  final s0 = c.startDate.value ?? today;
+                  final picked = await showDateRangePicker(
+                    context: context,
+                    firstDate: today,
+                    lastDate: today.add(const Duration(days: 365)),
+                    initialDateRange: DateTimeRange(start: s0.isBefore(today) ? today : s0, end: c.endDate.value ?? s0),
+                  );
+                  if (picked != null) c.setRentalDates(picked.start, picked.end);
+                },
+              ))
+        else if (d.type != 'hotel')
           Obx(() => ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.event),
@@ -60,7 +80,19 @@ class _BookingFormPageState extends State<BookingFormPage> {
               )),
         const Divider(),
         if (d.type == 'hotel') _stepper('Rooms', c.units, 1, d.maxUnits < 1 ? 1 : d.maxUnits),
-        _stepper(d.type == 'ride' ? 'Passengers' : 'Guests', c.guests, 1, 30),
+        _stepper(d.type == 'ride' || c.isRental ? 'Passengers' : 'Guests', c.guests, 1, 30),
+        if (d.extraOptions.isNotEmpty) ...[
+          const Divider(),
+          Text('extras'.tr, style: t.titleMedium),
+          ...d.extraOptions.map((e) => Obx(() => CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: c.selectedExtras.contains(e.name),
+                onChanged: (v) => c.toggleExtra(e.name, v ?? false),
+                title: Text(e.name),
+                secondary: Text(e.price > 0 ? Fmt.pkr(e.price) : 'free'.tr),
+              ))),
+        ],
         const Divider(),
         Text('Payment', style: t.titleMedium),
         const SizedBox(height: 8),
@@ -94,7 +126,9 @@ class _BookingFormPageState extends State<BookingFormPage> {
                 padding: const EdgeInsets.all(16),
                 child: Column(children: [
                   _row('Subtotal', Fmt.pkr(c.subtotal)),
-                  if (c.discount > 0) _row('Discount', '- ${Fmt.pkr(c.discount)}'),
+                  if (c.extrasTotal > 0) _row('extras'.tr, Fmt.pkr(c.extrasTotal)),
+                  if (c.discount > 0)
+                    _row(c.offerWins ? (d.offerTitle ?? 'offers'.tr) : 'Discount', '- ${Fmt.pkr(c.discount)}'),
                   const Divider(),
                   _row('Estimated total', Fmt.pkr(c.total), bold: true),
                   const SizedBox(height: 4),

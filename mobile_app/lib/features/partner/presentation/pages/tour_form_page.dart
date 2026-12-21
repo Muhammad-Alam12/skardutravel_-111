@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:skardu_travel/core/utils/validators.dart';
 import 'package:skardu_travel/features/tours/domain/entities/tour.dart';
 
+import '../controllers/editors.dart';
 import '../controllers/guide_tours_controller.dart';
 
 class TourFormPage extends StatefulWidget {
@@ -13,8 +14,12 @@ class TourFormPage extends StatefulWidget {
 }
 
 class _TourFormPageState extends State<TourFormPage> {
-  final c = Get.find<GuideToursController>();
-  final Tour? tour = Get.arguments is Tour ? Get.arguments as Tour : null;
+  final Object? _arg = Get.arguments;
+  late final TourEditor c =
+      isAdminArgs(_arg) ? Get.find<TourEditor>(tag: adminEditorTag) : Get.find<GuideToursController>();
+  late final Tour? tour = tourFromArgs(_arg);
+  late final _guideId = TextEditingController();
+  bool _approved = true;
   final _form = GlobalKey<FormState>();
   late final _title = TextEditingController(text: tour?.title ?? '');
   late final _desc = TextEditingController(text: tour?.description ?? '');
@@ -27,7 +32,7 @@ class _TourFormPageState extends State<TourFormPage> {
 
   @override
   void dispose() {
-    for (final t in [_title, _desc, _days, _price, _group, _langs]) {
+    for (final t in [_title, _desc, _days, _price, _group, _langs, _guideId]) {
       t.dispose();
     }
     super.dispose();
@@ -44,6 +49,10 @@ class _TourFormPageState extends State<TourFormPage> {
       'price_per_person': double.parse(_price.text.trim()),
       'max_group': int.parse(_group.text.trim()),
       'languages': _langs.text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList(),
+      if (c.isAdmin && tour == null) ...{
+        if (int.tryParse(_guideId.text.trim()) != null) 'guide_id': int.parse(_guideId.text.trim()),
+        'approved': _approved,
+      },
     }, id: tour?.id);
     if (ok) Get.back();
   }
@@ -85,6 +94,11 @@ class _TourFormPageState extends State<TourFormPage> {
           TextFormField(controller: _price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Price per person (Rs)'), validator: Validators.positiveNumber),
           const SizedBox(height: 12),
           TextFormField(controller: _langs, decoration: const InputDecoration(labelText: 'Languages (comma separated)')),
+          if (c.isAdmin && tour == null) ...[
+            const SizedBox(height: 12),
+            TextFormField(controller: _guideId, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'guide_user_id'.tr, helperText: 'owner_hint'.tr)),
+            SwitchListTile(contentPadding: EdgeInsets.zero, title: Text('approve_now'.tr), value: _approved, onChanged: (x) => setState(() => _approved = x)),
+          ],
           const SizedBox(height: 20),
           Obx(() => FilledButton(onPressed: c.saving.value ? null : _save, child: Text('save'.tr))),
         ]),

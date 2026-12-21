@@ -1,17 +1,20 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../error/exceptions.dart';
 import '../storage/local_storage.dart';
 
-/// Backend location. Android emulator reaches the host machine at 10.0.2.2.
-/// Override at build time: flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000
+/// Backend location: the hosted API by default.
+/// Override at build time, e.g. for a local server (Android emulator reaches the host at 10.0.2.2):
+/// flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
 class ApiConfig {
   ApiConfig._();
 
   static const String baseUrl =
-      String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000');
+      String.fromEnvironment('API_BASE_URL', defaultValue: 'https://skardu-travel-api.onrender.com');
 
   static String get apiUrl => '$baseUrl/api';
 
@@ -34,6 +37,51 @@ class ApiConfig {
 }
 
 typedef UnauthorizedCallback = void Function();
+
+/// The free server sleeps when idle and needs up to a minute to wake up.
+/// [ServerWaking.active] turns true while a request has been waiting longer than [threshold],
+/// so the UI can say "Server is waking up, please wait…" instead of looking frozen.
+class ServerWaking extends Interceptor {
+  ServerWaking({this.threshold = const Duration(seconds: 5)});
+
+  final Duration threshold;
+  static final ValueNotifier<bool> active = ValueNotifier<bool>(false);
+  static const message = 'Server is waking up, please wait…';
+  static int _slow = 0;
+
+  final _timers = <RequestOptions, Timer>{};
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    _timers[options] = Timer(threshold, () {
+      _slow++;
+      options.extra['_slow'] = true;
+      active.value = true;
+    });
+    handler.next(options);
+  }
+
+  void _done(RequestOptions options) {
+    _timers.remove(options)?.cancel();
+    if (options.extra['_slow'] == true) {
+      options.extra.remove('_slow');
+      _slow = (_slow - 1).clamp(0, 1 << 30);
+      if (_slow == 0) active.value = false;
+    }
+  }
+
+  @override
+  void onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) {
+    _done(response.requestOptions);
+    handler.next(response);
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    _done(err.requestOptions);
+    handler.next(err);
+  }
+}
 
 /// Adds the JWT to every request and reports 401s.
 class AuthInterceptor extends Interceptor {
@@ -68,12 +116,14 @@ class ApiClient {
       : dio = dio ??
             Dio(BaseOptions(
               baseUrl: ApiConfig.apiUrl,
-              connectTimeout: const Duration(seconds: 15),
-              receiveTimeout: const Duration(seconds: 30),
+              // generous: the free server can take ~50 s to wake up
+              connectTimeout: const Duration(seconds: 60),
+              receiveTimeout: const Duration(seconds: 60),
               contentType: Headers.jsonContentType,
               responseType: ResponseType.json,
             )) {
     this.dio.interceptors.add(AuthInterceptor(storage, onUnauthorized: onUnauthorized));
+    this.dio.interceptors.add(ServerWaking());
   }
 
   final Dio dio;
@@ -117,13 +167,17 @@ class ApiClient {
     }
   }
 
+  /// Shown when the (sleeping) server took too long to answer.
+  static const timeoutMessage = 'Server is waking up, please wait… then try again.';
+
   static Exception mapDioError(DioException e) {
     switch (e.type) {
       case DioExceptionType.connectionError:
+        return const NetworkException();
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        return const NetworkException();
+        return const NetworkException(timeoutMessage);
       default:
         break;
     }

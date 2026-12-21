@@ -6,6 +6,7 @@ import 'package:skardu_travel/core/widgets/app_network_image.dart';
 import 'package:skardu_travel/core/widgets/state_views.dart';
 import 'package:skardu_travel/features/auth/presentation/controllers/session_controller.dart';
 import 'package:skardu_travel/features/hotels/presentation/widgets/hotel_card.dart';
+import 'package:skardu_travel/features/offers/presentation/widgets/offer_widgets.dart';
 import 'package:skardu_travel/features/places/domain/entities/place.dart';
 
 import '../controllers/home_controller.dart';
@@ -51,6 +52,7 @@ class HomePage extends GetView<HomeController> {
           Obx(() => _RoadBanner(problems: controller.roadProblems.length, loaded: controller.roads.isNotEmpty)),
           SectionHeader('quick_tools'.tr),
           const ToolGrid(),
+          const OffersStrip(),
           SectionHeader('featured_hotels'.tr, action: 'see_all'.tr, onAction: () => Get.toNamed(Routes.hotels)),
           Obx(() {
             if (controller.loading.value && controller.featured.isEmpty) return const LoadingView();

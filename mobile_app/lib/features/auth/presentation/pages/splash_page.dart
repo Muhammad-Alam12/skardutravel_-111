@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:skardu_travel/core/constants/app_strings.dart';
+import 'package:skardu_travel/core/widgets/server_waking_banner.dart';
 
 import '../controllers/splash_controller.dart';
 
@@ -23,6 +24,7 @@ class SplashPage extends GetView<SplashController> {
           Text(AppStrings.tagline, style: TextStyle(color: scheme.onPrimary.withValues(alpha: 0.85))),
           const SizedBox(height: 32),
           CircularProgressIndicator(color: scheme.onPrimary),
+          const ServerWakingBanner(inline: true),
         ]),
       ),
     );

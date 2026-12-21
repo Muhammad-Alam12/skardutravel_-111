@@ -12,6 +12,14 @@ class VehicleModel extends Vehicle {
     super.photos,
     super.documents,
     super.status,
+    super.driverId,
+    super.rentPerDay,
+    super.withDriver,
+    super.selfDrive,
+    super.fuelIncluded,
+    super.city,
+    super.features,
+    super.description,
   });
 
   factory VehicleModel.fromJson(Map<String, dynamic> j) => VehicleModel(
@@ -22,8 +30,33 @@ class VehicleModel extends Vehicle {
         seats: asInt(j['seats'], 4),
         photos: asStringList(j['photos']),
         documents: asStringList(j['documents']),
-        status: asStringOrNull(j['status'] ?? j['verification']),
+        status: asStringOrNull(j['status'] ?? j['approval'] ?? j['verification']),
+        driverId: asIntOrNull(j['driver_id']),
+        rentPerDay: asDoubleOrNull(j['rent_per_day']),
+        withDriver: asBool(j['with_driver'], true),
+        selfDrive: asBool(j['self_drive']),
+        fuelIncluded: asBool(j['fuel_included']),
+        city: asStringOrNull(j['city']),
+        features: asStringList(j['features']),
+        description: asStringOrNull(j['description']),
       );
+
+  /// Body for POST /driver/vehicles and PATCH (VehicleIn / VehicleUpdate field names).
+  static Map<String, dynamic> body(Vehicle v) => {
+        'type': v.type,
+        'make_model': v.makeModel,
+        'plate_number': v.plateNumber ?? '',
+        'seats': v.seats,
+        'photos': v.photos,
+        'documents': v.documents,
+        'rent_per_day': v.rentPerDay,
+        'with_driver': v.withDriver,
+        'self_drive': v.selfDrive,
+        'fuel_included': v.fuelIncluded,
+        'city': v.city,
+        'features': v.features,
+        'description': v.description,
+      };
 
   static VehicleModel? maybe(dynamic v) => v is Map ? VehicleModel.fromJson(asMap(v)) : null;
 }

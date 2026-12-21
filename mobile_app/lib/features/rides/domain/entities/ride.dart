@@ -7,6 +7,15 @@ class Vehicle {
   final List<String> photos;
   final List<String> documents;
   final String? status;
+  // car rental by the day
+  final int? driverId;
+  final double? rentPerDay;
+  final bool withDriver;
+  final bool selfDrive;
+  final bool fuelIncluded;
+  final String? city;
+  final List<String> features;
+  final String? description;
 
   const Vehicle({
     required this.id,
@@ -17,9 +26,19 @@ class Vehicle {
     this.photos = const [],
     this.documents = const [],
     this.status,
+    this.driverId,
+    this.rentPerDay,
+    this.withDriver = true,
+    this.selfDrive = false,
+    this.fuelIncluded = false,
+    this.city,
+    this.features = const [],
+    this.description,
   });
 
   String get label => '$makeModel ($type, $seats seats)';
+  bool get forRent => rentPerDay != null && rentPerDay! > 0;
+  String? get cover => photos.isEmpty ? null : photos.first;
 }
 
 class FixedRoute {

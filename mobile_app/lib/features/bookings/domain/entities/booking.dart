@@ -27,6 +27,11 @@ class Booking {
 
   /// true for a booking saved on the device while offline (not yet on the server).
   final bool queued;
+  // car rentals, offers and hotel extras
+  final int? vehicleId;
+  final DateTime? endDate;
+  final int? offerId;
+  final List<BookingExtra> extras;
 
   const Booking({
     required this.id,
@@ -55,12 +60,23 @@ class Booking {
     this.guestPhone,
     this.guestName,
     this.queued = false,
+    this.vehicleId,
+    this.endDate,
+    this.offerId,
+    this.extras = const [],
   });
 
   bool get canCancel => !queued && (status == 'pending' || status == 'confirmed');
   bool get isActive => status == 'pending' || status == 'confirmed' || status == 'checked_in' || status == 'queued';
   bool get needsPaymentProof => !queued && paymentMethod != 'cash' && paymentProofUrl == null && status != 'cancelled';
   double get payable => amount - discount;
+}
+
+/// A paid add-on: a hotel meal plan or extra service (priced per stay).
+class BookingExtra {
+  final String name;
+  final double price;
+  const BookingExtra(this.name, this.price);
 }
 
 class Promo {

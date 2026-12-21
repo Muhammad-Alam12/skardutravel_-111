@@ -37,11 +37,12 @@ class PartnerPage extends StatelessWidget {
           tile(Icons.qr_code_scanner, 'check_in'.tr, 'Scan the guest\'s booking QR on arrival', Routes.scanCheckIn),
         ],
         if (u?.isDriver ?? false)
-          tile(Icons.directions_car, 'driver_mode'.tr, 'Go online, ride requests, vehicles and fixed routes', Routes.driver),
+          tile(Icons.directions_car, 'driver_mode'.tr, 'Go online, ride requests, vehicles (and rent them out) and fixed routes', Routes.driver),
         if (u?.isGuide ?? false) ...[
           tile(Icons.tour, 'my_tours'.tr, 'Publish and edit your tours', Routes.guideTours),
           tile(Icons.qr_code_scanner, 'check_in'.tr, 'Scan the traveler\'s booking QR at the start', Routes.scanCheckIn),
         ],
+        tile(Icons.local_offer_outlined, 'my_offers'.tr, 'Discounts and deals on your listings', Routes.myOffers),
         tile(Icons.inbox, 'incoming_bookings'.tr, 'Confirm, reject and complete bookings', Routes.partnerBookings),
         tile(Icons.account_balance_wallet, 'earnings'.tr, 'Gross, commission and monthly net', Routes.earnings),
       ]),

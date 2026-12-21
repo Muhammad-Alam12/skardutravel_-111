@@ -19,6 +19,10 @@ class CreateBookingParams {
   final String? promoCode;
   final String? notes;
   final String clientRef;
+  final int? vehicleId;
+  final DateTime? endDate;
+  final int? offerId;
+  final List<String> extras;
 
   const CreateBookingParams({
     required this.type,
@@ -35,6 +39,10 @@ class CreateBookingParams {
     this.tourId,
     this.promoCode,
     this.notes,
+    this.vehicleId,
+    this.endDate,
+    this.offerId,
+    this.extras = const [],
   });
 
   static String _d(DateTime d) =>
@@ -49,6 +57,10 @@ class CreateBookingParams {
         if (fixedRouteId != null) 'fixed_route_id': fixedRouteId,
         if (startDate != null) 'start_date': _d(startDate!),
         if (tourId != null) 'tour_id': tourId,
+        if (vehicleId != null) 'vehicle_id': vehicleId,
+        if (endDate != null) 'end_date': _d(endDate!),
+        if (offerId != null) 'offer_id': offerId,
+        if (extras.isNotEmpty) 'extras': extras,
         'guests': guests,
         'payment_method': paymentMethod,
         if (promoCode != null && promoCode!.isNotEmpty) 'promo_code': promoCode,
