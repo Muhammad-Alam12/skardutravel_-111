@@ -8,7 +8,7 @@ from enum import Enum
 
 from sqlalchemy import (
     Boolean, Date, DateTime, Enum as SAEnum, Float, ForeignKey, Integer, JSON,
-    String, Text, UniqueConstraint,
+    LargeBinary, String, Text, UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -47,6 +47,7 @@ class BookingType(str, Enum):
     hotel = "hotel"
     ride = "ride"
     tour = "tour"
+    rental = "rental"
 
 
 class PaymentMethod(str, Enum):
@@ -116,6 +117,12 @@ class Place(Timestamped, Base):
     tags: Mapped[dict | None] = mapped_column(JSON, default=dict)
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False)
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
+    # places added by travelers wait for admin approval; seeded/OSM/admin places are approved
+    approval: Mapped[Status] = mapped_column(SAEnum(Status), default=Status.approved, index=True)
+    submitted_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    address: Mapped[str | None] = mapped_column(String(300))
+    entry_fee: Mapped[float | None] = mapped_column(Float)
+    opening_hours: Mapped[str | None] = mapped_column(String(120))
 
 
 class RoadStatus(Timestamped, Base):
@@ -173,6 +180,15 @@ class Hotel(Timestamped, Base):
     rating_count: Mapped[int] = mapped_column(Integer, default=0)
     badges: Mapped[list | None] = mapped_column(JSON, default=list)
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
+    # extra details hosts can fill in
+    check_in_time: Mapped[str | None] = mapped_column(String(10))   # "14:00"
+    check_out_time: Mapped[str | None] = mapped_column(String(10))  # "12:00"
+    policies: Mapped[str | None] = mapped_column(Text)
+    meal_plans: Mapped[list | None] = mapped_column(JSON, default=list)      # [{"name":"Breakfast","price":800}]
+    extra_services: Mapped[list | None] = mapped_column(JSON, default=list)  # [{"name":"Airport pickup","price":3000}]
+    whatsapp: Mapped[str | None] = mapped_column(String(30))
+    email: Mapped[str | None] = mapped_column(String(120))
+    website: Mapped[str | None] = mapped_column(String(200))
 
     rooms: Mapped[list["Room"]] = relationship(back_populates="hotel", cascade="all, delete-orphan")
 
@@ -213,6 +229,14 @@ class Vehicle(Timestamped, Base):
     documents: Mapped[list | None] = mapped_column(JSON, default=list)
     approval: Mapped[Status] = mapped_column(SAEnum(Status), default=Status.pending)
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
+    # car rental (by the day)
+    rent_per_day: Mapped[float | None] = mapped_column(Float)   # PKR; empty = not for rent
+    with_driver: Mapped[bool] = mapped_column(Boolean, default=True)
+    self_drive: Mapped[bool] = mapped_column(Boolean, default=False)
+    fuel_included: Mapped[bool] = mapped_column(Boolean, default=False)
+    city: Mapped[str | None] = mapped_column(String(80), index=True)
+    features: Mapped[list | None] = mapped_column(JSON, default=list)  # ac, 4wd, roof_rack, music
+    description: Mapped[str | None] = mapped_column(Text)
 
 
 class FixedRoute(Timestamped, Base):
@@ -308,6 +332,10 @@ class Booking(Timestamped, Base):
     ride_request_id: Mapped[int | None] = mapped_column(ForeignKey("ride_requests.id"))
     fixed_route_id: Mapped[int | None] = mapped_column(ForeignKey("fixed_routes.id"))
     tour_id: Mapped[int | None] = mapped_column(ForeignKey("tour_packages.id"))
+    vehicle_id: Mapped[int | None] = mapped_column(ForeignKey("vehicles.id"))
+    end_date: Mapped[date | None] = mapped_column(Date)
+    offer_id: Mapped[int | None] = mapped_column(ForeignKey("offers.id"))
+    extras: Mapped[list | None] = mapped_column(JSON, default=list)  # chosen meal plans / services
     start_date: Mapped[date | None] = mapped_column(Date)
     guests: Mapped[int] = mapped_column(Integer, default=1)
     amount: Mapped[float] = mapped_column(Float)
@@ -513,3 +541,30 @@ class LostFound(Timestamped, Base):
     contact: Mapped[str | None] = mapped_column(String(120))
     photos: Mapped[list | None] = mapped_column(JSON, default=list)
     is_resolved: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Offer(Timestamped, Base):
+    """Deals partners or admin publish: '20% off in winter', 'Free breakfast', 'Jeep + driver 3 days for 30,000'."""
+    __tablename__ = "offers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    target_type: Mapped[str] = mapped_column(String(20), index=True)  # hotel | vehicle | tour | general
+    target_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str | None] = mapped_column(Text)
+    discount_percent: Mapped[float] = mapped_column(Float, default=0)
+    special_price: Mapped[float | None] = mapped_column(Float)
+    image: Mapped[str | None] = mapped_column(String(500))
+    valid_from: Mapped[date | None] = mapped_column(Date)
+    valid_to: Mapped[date | None] = mapped_column(Date)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class StoredFile(Base):
+    """Uploads kept inside the database, for free hosts whose disk is wiped on restart."""
+    __tablename__ = "stored_files"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), unique=True, index=True)
+    content_type: Mapped[str] = mapped_column(String(80))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

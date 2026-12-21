@@ -48,6 +48,7 @@ def dashboard(_: User = Depends(staff_only), db: Session = Depends(get_db)):
         "pending_tours": count(select(func.count()).select_from(TourPackage).where(TourPackage.approval == Status.pending)),
         "pending_partners": count(select(func.count()).select_from(User).where(User.verification == Status.pending)),
         "pending_road_reports": count(select(func.count()).select_from(RoadStatus).where(RoadStatus.approval == Status.pending)),
+        "pending_places": count(select(func.count()).select_from(Place).where(Place.approval == Status.pending)),
         "pending_posts": count(select(func.count()).select_from(PlacePost).where(PlacePost.approval == Status.pending)),
         "open_disputes": count(select(func.count()).select_from(Dispute).where(Dispute.status == "open")),
         "open_sos": count(select(func.count()).select_from(SOSAlert).where(SOSAlert.status == "open")),
@@ -114,7 +115,7 @@ def set_user_badges(user_id: int, data: BadgesIn, _: User = Depends(admin_only),
 
 
 # ------------------------------------------------ approvals
-APPROVABLE = {"hotels": Hotel, "vehicles": Vehicle, "tours": TourPackage, "roads": RoadStatus, "posts": PlacePost}
+APPROVABLE = {"hotels": Hotel, "vehicles": Vehicle, "tours": TourPackage, "roads": RoadStatus, "posts": PlacePost, "places": Place}
 
 
 @router.get("/pending/{kind}")
@@ -321,3 +322,183 @@ def payouts(_: User = Depends(staff_only), db: Session = Depends(get_db)):
         rows.append({"partner_id": pid, "name": u.full_name, "payout_account": u.payout_account, **o,
                      "net": round(o["gross"] - o["commission"], 2)})
     return rows
+
+
+# ------------------------------------------------ full management of listings (owner / admin of the app)
+from ..models import FixedRoute, Offer, Room  # noqa: E402
+from ..schemas import (  # noqa: E402
+    AdminHotelIn, AdminTourIn, AdminUserIn, AdminVehicleIn, FixedRouteIn, HotelUpdate, PlaceUpdate, RoomIn,
+    RoomUpdate, TourUpdate, VehicleUpdate,
+)
+from ..security import hash_password  # noqa: E402
+from ..utils import referral_code  # noqa: E402
+
+MANAGED = {"hotels": Hotel, "vehicles": Vehicle, "tours": TourPackage, "places": Place, "routes": FixedRoute,
+           "offers": Offer, "rooms": Room}
+
+
+@router.get("/list/{kind}")
+def list_all(kind: str, q: str | None = None, status: str | None = None, include_deleted: bool = False,
+             _: User = Depends(staff_only), db: Session = Depends(get_db)):
+    """Every hotel / vehicle / tour / place / route / offer / room, including pending and rejected."""
+    model = MANAGED.get(kind)
+    if not model:
+        raise HTTPException(404, f"Use one of {list(MANAGED)}")
+    stmt = select(model).order_by(model.id.desc())
+    if hasattr(model, "is_deleted") and not include_deleted:
+        stmt = stmt.where(model.is_deleted.is_(False))
+    if status and hasattr(model, "approval"):
+        stmt = stmt.where(model.approval == Status(status))
+    if q:
+        col = next((getattr(model, c) for c in ("name", "title", "make_model", "from_name") if hasattr(model, c)), None)
+        if col is not None:
+            stmt = stmt.where(col.ilike(f"%{q}%"))
+    return [to_dict(x) for x in db.scalars(stmt.limit(1000))]
+
+
+@router.post("/hotels", status_code=201)
+def admin_create_hotel(data: AdminHotelIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    vals = data.model_dump(exclude={"owner_id", "approved"})
+    owner = data.owner_id or admin.id
+    get_or_404(db, User, owner)
+    h = Hotel(**vals, owner_id=owner, approval=Status.approved if data.approved else Status.pending)
+    db.add(h)
+    db.commit()
+    return to_dict(h)
+
+
+@router.patch("/hotels/{hotel_id}")
+def admin_update_hotel(hotel_id: int, data: HotelUpdate, _: User = Depends(admin_only), db: Session = Depends(get_db)):
+    h = get_or_404(db, Hotel, hotel_id)
+    for k, v in data.model_dump(exclude_unset=True).items():
+        setattr(h, k, v)
+    db.commit()
+    return to_dict(h)
+
+
+@router.post("/hotels/{hotel_id}/rooms", status_code=201)
+def admin_add_room(hotel_id: int, data: RoomIn, _: User = Depends(admin_only), db: Session = Depends(get_db)):
+    get_or_404(db, Hotel, hotel_id)
+    r = Room(**data.model_dump(), hotel_id=hotel_id)
+    db.add(r)
+    db.commit()
+    return to_dict(r)
+
+
+@router.patch("/rooms/{room_id}")
+def admin_update_room(room_id: int, data: RoomUpdate, _: User = Depends(admin_only), db: Session = Depends(get_db)):
+    r = get_or_404(db, Room, room_id)
+    for k, v in data.model_dump(exclude_unset=True).items():
+        setattr(r, k, v)
+    db.commit()
+    return to_dict(r)
+
+
+@router.post("/vehicles", status_code=201)
+def admin_create_vehicle(data: AdminVehicleIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    owner = data.driver_id or admin.id
+    get_or_404(db, User, owner)
+    v = Vehicle(**data.model_dump(exclude={"driver_id", "approved"}), driver_id=owner,
+                approval=Status.approved if data.approved else Status.pending)
+    db.add(v)
+    db.commit()
+    return to_dict(v)
+
+
+@router.patch("/vehicles/{vehicle_id}")
+def admin_update_vehicle(vehicle_id: int, data: VehicleUpdate, _: User = Depends(admin_only), db: Session = Depends(get_db)):
+    v = get_or_404(db, Vehicle, vehicle_id)
+    for k, val in data.model_dump(exclude_unset=True).items():
+        setattr(v, k, val)
+    db.commit()
+    return to_dict(v)
+
+
+@router.post("/fixed-routes", status_code=201)
+def admin_create_route(data: FixedRouteIn, _: User = Depends(admin_only), db: Session = Depends(get_db)):
+    v = get_or_404(db, Vehicle, data.vehicle_id)
+    r = FixedRoute(**data.model_dump(), driver_id=v.driver_id)
+    db.add(r)
+    db.commit()
+    return to_dict(r)
+
+
+@router.post("/tours", status_code=201)
+def admin_create_tour(data: AdminTourIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    guide = data.guide_id or admin.id
+    get_or_404(db, User, guide)
+    t = TourPackage(**data.model_dump(exclude={"guide_id", "approved"}), guide_id=guide,
+                    approval=Status.approved if data.approved else Status.pending)
+    db.add(t)
+    db.commit()
+    return to_dict(t)
+
+
+@router.patch("/tours/{tour_id}")
+def admin_update_tour(tour_id: int, data: TourUpdate, _: User = Depends(admin_only), db: Session = Depends(get_db)):
+    t = get_or_404(db, TourPackage, tour_id)
+    for k, v in data.model_dump(exclude_unset=True).items():
+        setattr(t, k, v)
+    db.commit()
+    return to_dict(t)
+
+
+@router.patch("/places-edit/{place_id}")
+def admin_update_place(place_id: int, data: PlaceUpdate, _: User = Depends(admin_only), db: Session = Depends(get_db)):
+    p = get_or_404(db, Place, place_id)
+    for k, v in data.model_dump(exclude_unset=True).items():
+        setattr(p, k, v)
+    db.commit()
+    return to_dict(p)
+
+
+@router.delete("/manage/{kind}/{item_id}", status_code=204)
+def admin_delete(kind: str, item_id: int, _: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """Delete any hotel / vehicle / tour / place / route / offer / room."""
+    model = MANAGED.get(kind)
+    if not model:
+        raise HTTPException(404, f"Use one of {list(MANAGED)}")
+    obj = get_or_404(db, model, item_id)
+    if model is Offer:
+        from .marketplace import remove_offer
+        return remove_offer(db, obj)
+    if model is Room:
+        from ..models import Booking as _B
+        if db.scalar(select(_B.id).where(_B.room_id == obj.id).limit(1)):
+            obj.quantity = 0  # keep for old bookings, but nothing can be booked
+            db.commit()
+            return
+    if hasattr(obj, "is_deleted"):
+        obj.is_deleted = True  # soft delete keeps old bookings readable and syncs the removal to phones
+    else:
+        db.delete(obj)
+    db.commit()
+
+
+@router.post("/users", status_code=201)
+def admin_create_user(data: AdminUserIn, _: User = Depends(admin_only), db: Session = Depends(get_db)):
+    if not data.email and not data.phone:
+        raise HTTPException(400, "Email or phone is required")
+    if data.email and db.scalar(select(User).where(User.email == data.email.lower())):
+        raise HTTPException(400, "Email already registered")
+    if data.phone and db.scalar(select(User).where(User.phone == data.phone)):
+        raise HTTPException(400, "Phone already registered")
+    u = User(full_name=data.full_name, email=data.email.lower() if data.email else None, phone=data.phone,
+             role=Role(data.role), password_hash=hash_password(data.password), referral_code=referral_code(db),
+             verification=Status.approved)
+    db.add(u)
+    db.commit()
+    return to_dict(u)
+
+
+@router.delete("/users/{user_id}", status_code=204)
+def admin_delete_user(user_id: int, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """Blocks the account and hides its listings (bookings history is kept)."""
+    u = get_or_404(db, User, user_id)
+    if u.id == admin.id:
+        raise HTTPException(400, "You can't delete yourself")
+    u.is_active = False
+    for model, col in ((Hotel, "owner_id"), (Vehicle, "driver_id"), (TourPackage, "guide_id")):
+        for obj in db.scalars(select(model).where(getattr(model, col) == u.id)):
+            obj.is_deleted = True
+    db.commit()

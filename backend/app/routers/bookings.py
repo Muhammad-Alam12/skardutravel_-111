@@ -34,7 +34,40 @@ def booking_title(db: Session, b: Booking) -> str:
     if b.type == BookingType.tour and b.tour_id:
         t = db.get(TourPackage, b.tour_id)
         return t.title if t else "Tour"
+    if b.type == BookingType.rental and b.vehicle_id:
+        v = db.get(Vehicle, b.vehicle_id)
+        return f"Rent {v.make_model}" if v else "Car rental"
     return "Booking"
+
+
+def rental_overlaps(db: Session, vehicle_id: int, start: date, end: date) -> bool:
+    """True when the vehicle is already rented for any day in [start, end]."""
+    return db.scalar(select(Booking.id).where(
+        Booking.vehicle_id == vehicle_id, Booking.type == BookingType.rental,
+        Booking.status.in_((BookingStatus.pending, BookingStatus.confirmed, BookingStatus.checked_in)),
+        Booking.start_date <= end, Booking.end_date >= start).limit(1)) is not None
+
+
+def _offer_discount(db: Session, offer_id: int | None, target_type: str, target_id: int, amount: float) -> tuple[float, int | None]:
+    """Use the chosen offer, or the best active offer on this listing."""
+    from ..models import Offer
+    today = date.today()
+    stmt = select(Offer).where(Offer.target_type == target_type, Offer.target_id == target_id,
+                               Offer.is_active.is_(True), Offer.discount_percent > 0)
+    if offer_id:
+        stmt = select(Offer).where(Offer.id == offer_id, Offer.is_active.is_(True))
+    best, best_id = 0.0, None
+    for o in db.scalars(stmt):
+        if (o.valid_from and o.valid_from > today) or (o.valid_to and o.valid_to < today):
+            continue
+        if o.target_type != "general" and (o.target_type != target_type or o.target_id != target_id):
+            continue
+        d = round(amount * o.discount_percent / 100, 2)
+        if d > best:
+            best, best_id = d, o.id
+    if offer_id and best_id is None:
+        raise HTTPException(400, "Offer is not valid for this booking")
+    return best, best_id
 
 
 def booking_out(db: Session, b: Booking) -> dict:
@@ -95,6 +128,13 @@ def create_booking(data: BookingIn, user: User = Depends(current_user), db: Sess
         b.hotel_id, b.room_id, b.rooms_count = hotel.id, room.id, data.rooms_count
         b.check_in, b.check_out, b.partner_id = data.check_in, data.check_out, hotel.owner_id
         b.amount = stay_price(room, data.check_in, data.check_out) * data.rooms_count
+        if data.extras:  # meal plans / extra services, priced per stay as listed by the host
+            menu = {x.get("name"): float(x.get("price") or 0) for x in (hotel.meal_plans or []) + (hotel.extra_services or [])}
+            unknown = [e for e in data.extras if e not in menu]
+            if unknown:
+                raise HTTPException(400, f"Unknown extras: {', '.join(unknown)}")
+            b.extras = [{"name": e, "price": menu[e]} for e in data.extras]
+            b.amount += sum(menu[e] for e in data.extras)
 
     elif data.type == "ride":
         if not data.fixed_route_id:
@@ -105,6 +145,22 @@ def create_booking(data: BookingIn, user: User = Depends(current_user), db: Sess
             raise HTTPException(400, f"Vehicle has {v.seats} seats")
         b.fixed_route_id, b.partner_id, b.amount = fr.id, fr.driver_id, fr.fare
         b.start_date = data.start_date
+
+    elif data.type == "rental":
+        if not (data.vehicle_id and data.start_date and data.end_date):
+            raise HTTPException(400, "vehicle_id, start_date and end_date are required")
+        if data.start_date < date.today() or data.end_date < data.start_date:
+            raise HTTPException(400, "Check the rental dates")
+        v = get_or_404(db, Vehicle, data.vehicle_id)
+        if v.approval != Status.approved or v.is_deleted or not v.rent_per_day:
+            raise HTTPException(400, "This vehicle is not for rent")
+        if data.guests > v.seats:
+            raise HTTPException(400, f"Vehicle has {v.seats} seats")
+        if rental_overlaps(db, v.id, data.start_date, data.end_date):
+            raise HTTPException(409, "Vehicle is already booked on those dates")
+        days = (data.end_date - data.start_date).days + 1
+        b.vehicle_id, b.partner_id, b.start_date, b.end_date = v.id, v.driver_id, data.start_date, data.end_date
+        b.amount = v.rent_per_day * days
 
     else:  # tour
         if not (data.tour_id and data.start_date):
@@ -119,7 +175,15 @@ def create_booking(data: BookingIn, user: User = Depends(current_user), db: Sess
 
     if b.partner_id == user.id:
         raise HTTPException(400, "You can't book your own listing")
-    b.discount = _apply_promo(db, data.promo_code, b.amount)
+    promo = _apply_promo(db, data.promo_code, b.amount)
+    target = {"hotel": ("hotel", b.hotel_id), "tour": ("tour", b.tour_id), "rental": ("vehicle", b.vehicle_id),
+              "ride": ("vehicle", db.get(FixedRoute, b.fixed_route_id).vehicle_id if b.fixed_route_id else None)}[data.type]
+    offer, offer_id = _offer_discount(db, data.offer_id, target[0], target[1] or 0, b.amount)
+    # best single deal wins (promo code or offer), never both
+    if offer > promo:
+        b.discount, b.offer_id = offer, offer_id
+    else:
+        b.discount = promo
     b.commission = commission_for(b.amount - b.discount)
     db.add(b)
     db.commit()

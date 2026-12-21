@@ -73,7 +73,7 @@ def emergency(lat: float | None = None, lng: float | None = None, db: Session = 
     nearest = []
     if lat is not None and lng is not None:
         cats = ("hospital", "clinic", "police", "checkpost", "pharmacy")
-        for p in db.scalars(select(Place).where(Place.category.in_(cats), Place.is_deleted.is_(False))):
+        for p in db.scalars(select(Place).where(Place.category.in_(cats), Place.is_deleted.is_(False), Place.approval == Status.approved)):
             nearest.append({"id": p.id, "name": p.name, "category": p.category, "lat": p.lat, "lng": p.lng,
                             "phone": (p.tags or {}).get("phone"),
                             "distance_km": round(haversine_km(lat, lng, p.lat, p.lng), 2)})
@@ -339,7 +339,7 @@ def fuel_along_route(from_lat: float, from_lng: float, to_lat: float, to_lng: fl
         pts.append(geom[i])
         cum.append(acc)
     stations = []
-    for p in db.scalars(select(Place).where(Place.category == "fuel", Place.is_deleted.is_(False))):
+    for p in db.scalars(select(Place).where(Place.category == "fuel", Place.is_deleted.is_(False), Place.approval == Status.approved)):
         best = min(range(len(pts)), key=lambda k: haversine_km(p.lat, p.lng, pts[k][0], pts[k][1]))
         if haversine_km(p.lat, p.lng, pts[best][0], pts[best][1]) <= 2:
             stations.append({"name": p.name, "lat": p.lat, "lng": p.lng, "km_from_start": round(cum[best], 1)})

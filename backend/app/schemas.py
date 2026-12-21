@@ -60,6 +60,9 @@ class PlaceIn(BaseModel):
     photos: list[str] = []
     tags: dict = {}
     is_featured: bool = False
+    address: str | None = None
+    entry_fee: float | None = None
+    opening_hours: str | None = None
 
 
 class RoadReportIn(BaseModel):
@@ -99,6 +102,14 @@ class HotelIn(BaseModel):
     photos: list[str] = []
     phone: str | None = None
     free_cancellation_hours: int = 24
+    check_in_time: str | None = None
+    check_out_time: str | None = None
+    policies: str | None = None
+    meal_plans: list[dict] | None = None
+    extra_services: list[dict] | None = None
+    whatsapp: str | None = None
+    email: str | None = None
+    website: str | None = None
 
 
 class HotelUpdate(BaseModel):
@@ -114,6 +125,14 @@ class HotelUpdate(BaseModel):
     photos: list[str] | None = None
     phone: str | None = None
     free_cancellation_hours: int | None = None
+    check_in_time: str | None = None
+    check_out_time: str | None = None
+    policies: str | None = None
+    meal_plans: list[dict] | None = None
+    extra_services: list[dict] | None = None
+    whatsapp: str | None = None
+    email: str | None = None
+    website: str | None = None
 
 
 class RoomIn(BaseModel):
@@ -147,6 +166,13 @@ class VehicleIn(BaseModel):
     seats: int = 4
     photos: list[str] = []
     documents: list[str] = []
+    rent_per_day: float | None = None
+    with_driver: bool = True
+    self_drive: bool = False
+    fuel_included: bool = False
+    city: str | None = None
+    features: list[str] = []
+    description: str | None = None
 
 
 class FixedRouteIn(BaseModel):
@@ -209,7 +235,11 @@ class TourUpdate(BaseModel):
 
 # ---------- bookings
 class BookingIn(BaseModel):
-    type: Literal["hotel", "ride", "tour"]
+    type: Literal["hotel", "ride", "tour", "rental"]
+    vehicle_id: int | None = None
+    end_date: date | None = None
+    offer_id: int | None = None
+    extras: list[str] = []  # names of hotel meal plans / extra services
     room_id: int | None = None
     rooms_count: int = 1
     check_in: date | None = None
@@ -387,3 +417,96 @@ class GuideIn(BaseModel):
 
 class BadgesIn(BaseModel):
     badges: list[str]
+
+
+# ---------- marketplace: user places, offers, rentals, admin management
+class PlaceSubmitIn(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    category: str = "attraction"
+    description: str | None = None
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    region_id: int | None = None
+    address: str | None = None
+    photos: list[str] = []
+    entry_fee: float | None = None
+    opening_hours: str | None = None
+
+
+class PlaceUpdate(BaseModel):
+    name: str | None = None
+    name_ur: str | None = None
+    category: str | None = None
+    description: str | None = None
+    lat: float | None = None
+    lng: float | None = None
+    region_id: int | None = None
+    address: str | None = None
+    photos: list[str] | None = None
+    entry_fee: float | None = None
+    opening_hours: str | None = None
+    is_featured: bool | None = None
+    tags: dict | None = None
+
+
+class OfferIn(BaseModel):
+    target_type: Literal["hotel", "vehicle", "tour", "general"] = "general"
+    target_id: int | None = None
+    title: str = Field(min_length=2, max_length=200)
+    description: str | None = None
+    discount_percent: float = Field(0, ge=0, le=90)
+    special_price: float | None = None
+    image: str | None = None
+    valid_from: date | None = None
+    valid_to: date | None = None
+    is_active: bool = True
+
+
+class OfferUpdate(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    discount_percent: float | None = Field(None, ge=0, le=90)
+    special_price: float | None = None
+    image: str | None = None
+    valid_from: date | None = None
+    valid_to: date | None = None
+    is_active: bool | None = None
+
+
+class VehicleUpdate(BaseModel):
+    type: str | None = None
+    make_model: str | None = None
+    plate_number: str | None = None
+    seats: int | None = None
+    photos: list[str] | None = None
+    documents: list[str] | None = None
+    rent_per_day: float | None = None
+    with_driver: bool | None = None
+    self_drive: bool | None = None
+    fuel_included: bool | None = None
+    city: str | None = None
+    features: list[str] | None = None
+    description: str | None = None
+
+
+class AdminHotelIn(HotelIn):
+    owner_id: int | None = None  # empty = admin owns it
+    approved: bool = True
+
+
+class AdminVehicleIn(VehicleIn):
+    driver_id: int | None = None
+    approved: bool = True
+
+
+class AdminTourIn(TourIn):
+    guide_id: int | None = None
+    approved: bool = True
+
+
+class AdminUserIn(BaseModel):
+    full_name: str = Field(min_length=2)
+    email: EmailStr | None = None
+    phone: str | None = None
+    password: str = Field(min_length=6)
+    role: Literal["user", "host", "driver", "guide", "support", "admin"] = "user"

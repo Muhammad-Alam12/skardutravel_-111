@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_MINUTES: int = 60 * 24 * 7
     DATABASE_URL: str = "sqlite:///./gbtravel.db"
     UPLOAD_DIR: str = "./uploads"
+    UPLOAD_STORAGE: str = "disk"  # "disk" or "db" (free hosts with no persistent disk)
     COMMISSION_PERCENT: float = 10.0
     OVERPASS_URL: str = "https://overpass-api.de/api/interpreter"
     OSRM_URL: str = "https://router.project-osrm.org"

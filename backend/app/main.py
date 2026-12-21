@@ -3,14 +3,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 
 from .config import settings
 from .database import Base, SessionLocal, engine
 from .models import Booking, Role, User
 from .realtime import manager
-from .routers import admin, auth, bookings, content, discover, extras, hotels, rides, social, tours, uploads
+from .routers import admin, auth, bookings, content, discover, extras, hotels, marketplace, rides, social, tours, uploads
 from .security import _user_from_token, hash_password
 from .seed import seed
 from .utils import referral_code
@@ -43,12 +42,11 @@ app = FastAPI(
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.CORS_ORIGINS.split(",")],
                    allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
 
-for r in (auth, uploads, content, hotels, rides, tours, bookings, social, discover, extras, admin):
+for r in (auth, uploads, marketplace, content, hotels, rides, tours, bookings, social, discover, extras, admin):
     app.include_router(r.router)
 app.include_router(extras.share_page)
 
-os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
+app.include_router(uploads.files_router)
 
 
 @app.get("/", tags=["health"])

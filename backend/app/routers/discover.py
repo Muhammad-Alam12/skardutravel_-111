@@ -39,7 +39,7 @@ def global_search(q: str, lat: float | None = None, lng: float | None = None, li
         Hotel.approval == Status.approved, Hotel.is_deleted.is_(False),
         or_(Hotel.name.ilike(like), Hotel.city.ilike(like), Hotel.address.ilike(like))).limit(limit))]
     places = [to_dict(p) for p in db.scalars(select(Place).where(
-        Place.is_deleted.is_(False),
+        Place.is_deleted.is_(False), Place.approval == Status.approved,
         or_(Place.name.ilike(like), Place.name_ur.ilike(like), Place.category.ilike(like))).limit(limit * 3))]
     treks = [to_dict(t) for t in db.scalars(select(Trek).where(
         Trek.is_deleted.is_(False), Trek.name.ilike(like)).limit(limit))]
@@ -73,7 +73,7 @@ def sync(since: datetime | None = None, region_id: int | None = None, db: Sessio
             stmt = stmt.where(model.region_id == region_id)
         return list(db.scalars(stmt))
 
-    places = changed(Place)
+    places = changed(Place, Place.approval == Status.approved)
     hotels = changed(Hotel, Hotel.approval == Status.approved)
     treks = changed(Trek)
     tours = changed(TourPackage, TourPackage.approval == Status.approved)
@@ -136,7 +136,7 @@ def route(from_lat: float, from_lng: float, to_lat: float, to_lng: float):
 @router.get("/geocode")
 def geocode(q: str, db: Session = Depends(get_db)):
     """Local places first (works without internet on the server side), then Nominatim (max 1 req/sec)."""
-    local = db.scalars(select(Place).where(Place.is_deleted.is_(False), Place.name.ilike(f"%{q}%")).limit(5)).all()
+    local = db.scalars(select(Place).where(Place.is_deleted.is_(False), Place.approval == Status.approved, Place.name.ilike(f"%{q}%")).limit(5)).all()
     out = [{"name": p.name, "lat": p.lat, "lng": p.lng, "source": "local"} for p in local]
     if len(out) < 5:
         try:

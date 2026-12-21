@@ -5,7 +5,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .models import Event, Guide, Place, Region, RoadStatus, Status, Trek
+from .models import Event, Guide, Offer, PromoCode, Place, Region, Role, RoadStatus, Status, Trek, User, Vehicle
 
 REGIONS = [
     ("Gilgit", "gilgit", 35.6, 74.0, 36.2, 74.8),
@@ -97,6 +97,13 @@ EVENTS = [
     ("Naltar Ski Event", "Skiing competitions at Naltar", date(2027, 1, 15), date(2027, 1, 17), "Naltar Valley", 36.16, 74.19),
 ]
 
+RENTALS = [  # type, model, seats, PKR/day, city, self_drive, features
+    ("car", "Toyota Corolla", 4, 9000, "Gilgit", True, ["ac"]),
+    ("jeep", "Toyota Land Cruiser (Fairy Meadows jeep)", 6, 14000, "Raikot", False, ["4wd"]),
+    ("4x4", "Toyota Prado", 7, 18000, "Skardu", False, ["4wd", "ac"]),
+    ("van", "Toyota Hiace", 12, 16000, "Gilgit", False, ["ac", "roof_rack"]),
+]
+
 
 def seed(db: Session):
     if db.scalar(select(func.count()).select_from(Region)):
@@ -120,4 +127,14 @@ def seed(db: Session):
         db.add(Guide(slug=slug, title=title, category=cat, body_markdown=body))
     for title, desc, s, e, place, lat, lng in EVENTS:
         db.add(Event(title=title, description=desc, start_date=s, end_date=e, place_name=place, lat=lat, lng=lng))
+    admin = db.scalar(select(User).where(User.role == Role.admin))
+    if admin:  # sample rentals and deals so the app has something to show on day one
+        for t, model, seats, rent, city, self_drive, feats in RENTALS:
+            db.add(Vehicle(driver_id=admin.id, type=t, make_model=model, plate_number="SAMPLE", seats=seats,
+                           rent_per_day=rent, city=city, self_drive=self_drive, with_driver=not self_drive,
+                           features=feats, approval=Status.approved,
+                           description="Sample listing. Edit or delete it in the admin panel."))
+        db.add(Offer(owner_id=admin.id, target_type="general", title="Welcome to Skardu Travel",
+                     description="Use code WELCOME10 for 10% off your first booking.", discount_percent=0))
+        db.add(PromoCode(code="WELCOME10", percent_off=10, max_discount=3000))
     db.commit()

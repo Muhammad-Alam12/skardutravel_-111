@@ -19,7 +19,7 @@ def regions(db: Session = Depends(get_db)):
 
 @router.get("/places/categories")
 def place_categories(db: Session = Depends(get_db)):
-    return sorted({c for c in db.scalars(select(Place.category).where(Place.is_deleted.is_(False)))})
+    return sorted({c for c in db.scalars(select(Place.category).where(Place.is_deleted.is_(False), Place.approval == Status.approved))})
 
 
 @router.get("/places")
@@ -29,7 +29,7 @@ def places(
     featured: bool | None = None,
     limit: int = Query(50, le=500), offset: int = 0, db: Session = Depends(get_db),
 ):
-    stmt = select(Place).where(Place.is_deleted.is_(False))
+    stmt = select(Place).where(Place.is_deleted.is_(False), Place.approval == Status.approved)
     if q:
         like = f"%{q}%"
         stmt = stmt.where(or_(Place.name.ilike(like), Place.name_ur.ilike(like), Place.description.ilike(like)))
