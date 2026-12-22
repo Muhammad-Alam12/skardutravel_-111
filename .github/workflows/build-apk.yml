@@ -32,31 +32,43 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test
-      - name: Build release APKs (user + admin flavors)
+      - name: Release keystore (only when the GitHub secrets are set)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          fi
+      - name: Build release APKs (user + admin flavors, one small APK per phone type)
         env:
           API_BASE_URL: ${{ github.event.inputs.api_base_url || 'https://skardu-travel-api.onrender.com' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          flutter build apk --release --flavor user -t lib/main.dart --dart-define=API_BASE_URL=$API_BASE_URL
-          flutter build apk --release --flavor admin -t lib/main_admin.dart --dart-define=API_BASE_URL=$API_BASE_URL
+          flutter build apk --release --split-per-abi --flavor user -t lib/main.dart --dart-define=API_BASE_URL=$API_BASE_URL
+          flutter build apk --release --split-per-abi --flavor admin -t lib/main_admin.dart --dart-define=API_BASE_URL=$API_BASE_URL
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-user-release.apk dist/skardu-travel-user.apk
-          cp build/app/outputs/flutter-apk/app-admin-release.apk dist/skardu-travel-admin.apk
-          ls -l dist
+          O=build/app/outputs/flutter-apk
+          ls -l $O
+          cp $O/app-arm64-v8a-user-release.apk dist/skardu-travel-user.apk
+          cp $O/app-armeabi-v7a-user-release.apk dist/skardu-travel-user-older-phones.apk
+          cp $O/app-arm64-v8a-admin-release.apk dist/skardu-travel-admin.apk
+          cp $O/app-armeabi-v7a-admin-release.apk dist/skardu-travel-admin-older-phones.apk
+          ls -l dist $O
       - uses: actions/upload-artifact@v4
         with:
           name: skardu-travel-apks
-          path: |
-            mobile_app/dist/skardu-travel-user.apk
-            mobile_app/dist/skardu-travel-admin.apk
+          path: mobile_app/dist/*.apk
       - name: Publish both APKs as a GitHub Release (easy download links)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-build-${{ github.run_number }}
           name: Skardu Travel APK build ${{ github.run_number }}
           body: |
-            - skardu-travel-user.apk: Skardu Travel (travelers, hosts, drivers, guides)
+            - skardu-travel-user.apk: Skardu Travel (travelers, hosts, drivers, guides), for most phones (64-bit)
             - skardu-travel-admin.apk: Skardu Admin (admin / support staff; installs next to the user app)
-          files: |
-            mobile_app/dist/skardu-travel-user.apk
-            mobile_app/dist/skardu-travel-admin.apk
+            - *-older-phones.apk: the same apps for older 32-bit phones
+          files: mobile_app/dist/*.apk
           make_latest: true

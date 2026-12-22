@@ -62,4 +62,23 @@ class ExploreRepositoryImpl implements ExploreRepository {
           return ratesFromJson(c, cached: true);
         }
       });
+
+  static const _kFlights = 'cache_flight_conditions';
+
+  @override
+  Future<Result<FlightConditions>> flights() => guard(() async {
+        try {
+          final j = await _remote.flights();
+          await _storage.write(_kFlights, j);
+          return flightsFromJson(j);
+        } on NetworkException {
+          final c = asMap(_storage.read(_kFlights));
+          if (c.isEmpty) rethrow;
+          return flightsFromJson(c);
+        }
+      });
+
+  @override
+  Future<Result<AssistantReply>> ask(String message) =>
+      guard(() async => assistantFromJson(await _remote.ask(message)));
 }

@@ -29,6 +29,7 @@ class ShellBinding extends Bindings {
       fenix: true,
     );
     Get.lazyPut(() => DestinationsController(GetDestinations(Get.find<ExploreRepository>())), fenix: true);
+    Get.lazyPut(() => FlightsController(GetFlightConditions(Get.find<ExploreRepository>())), fenix: true);
     MapBinding().dependencies();
     TripsBinding().dependencies();
     ProfileBinding().dependencies();

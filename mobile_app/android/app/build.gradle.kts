@@ -10,6 +10,8 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // needed by flutter_local_notifications (phone notifications)
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -43,10 +45,24 @@ android {
         }
     }
 
+    // Play Store signing: CI writes the keystore from GitHub secrets (see README). Without them the release
+    // build falls back to the debug key so the APKs still install directly.
+    val ksFile = System.getenv("ANDROID_KEYSTORE_PATH")?.let { file(it) }
+    val hasReleaseKey = ksFile != null && ksFile.exists()
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = ksFile
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Signed with the debug key so the CI APKs install directly; use a real keystore for the Play Store.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
 }
@@ -59,4 +75,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

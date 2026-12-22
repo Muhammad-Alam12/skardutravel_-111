@@ -73,6 +73,23 @@ test/            unit + widget tests (no network); test/e2e/ = live API suite (s
 
 ## Features
 
+### New in v1.2 (Ask Skardu, flight delays, offline pack)
+
+- **Ask Skardu**: a chat assistant (home button) that plans trips, checks roads and flights, answers permit,
+  cash, SIM and season questions, lists hotels and treks, and links straight to the right screen
+  (`POST /api/assistant`, rule-based on our own data, no paid AI).
+- **Flight-delay predictor**: chance of weather delays for the morning flights at Skardu, Gilgit and Islamabad
+  from cloud, visibility, gusts and weather (`GET /api/flights/conditions`, Open-Meteo). Home card + full page.
+- **Permit checker** (`GET /api/permits/check?q=`): restricted (K2, Concordia, Gondogoro), border areas, or open.
+- **Phone notifications**: booking updates, driver offers, chat messages and broadcasts arriving on the websocket,
+  plus road / pass status changes checked every 30 minutes (flutter_local_notifications, no Firebase needed).
+- **Offline pack**: one tap saves places, hotels, roads, emergency numbers, guides, phrasebook, destinations,
+  exchange rates, flight conditions, your trips and your bookings with QR codes.
+- My bookings now open offline (cached on the phone).
+- **Smaller APKs**: one APK per phone type (`--split-per-abi`).
+- **Play Store ready**: release signing from GitHub secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+  `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`); without them CI signs with the debug key. Privacy policy at `/privacy`.
+
 ### New in v1.1 (Explore & Smart Planner)
 
 - **First-launch welcome**: three full-screen slides (discover, plan, stay safe) shown once before login.

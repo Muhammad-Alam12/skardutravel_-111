@@ -30,7 +30,7 @@ class LocalStorage {
   Future<void> saveUserJson(Map<String, dynamic> json) => _box.write(_kUser, json);
 
   /// Keys that belong to the signed-in account and must not leak into the next one.
-  static const userScopedKeys = [_kQueue, _kRecent, 'pending_checkins', 'cache_planner_trips', 'cache_trending'];
+  static const userScopedKeys = [_kQueue, _kRecent, 'pending_checkins', 'cache_planner_trips', 'cache_trending', 'cache_my_bookings'];
 
   /// Signs out: removes the token, the cached user and everything tied to that account
   /// (offline queue, pending check-ins, cached planner trips, recent searches).

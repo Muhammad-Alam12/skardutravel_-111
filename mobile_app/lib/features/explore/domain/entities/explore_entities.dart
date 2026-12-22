@@ -143,3 +143,55 @@ class FxRates {
     return amount / f * t;
   }
 }
+
+/// Flying weather at one airport and the chance of delays for the morning flights.
+class AirportOutlook {
+  final String code;
+  final String name;
+  final bool unavailable;
+  final double? temperatureC;
+  final double? cloudCover;
+  final double? visibilityKm;
+  final double? gustsKmh;
+  final String description;
+  final String riskNow; // low | medium | high
+  final List<String> reasonsNow;
+  final String nextDate;
+  final String riskNext;
+  final List<String> reasonsNext;
+  const AirportOutlook({
+    required this.code,
+    required this.name,
+    this.unavailable = false,
+    this.temperatureC,
+    this.cloudCover,
+    this.visibilityKm,
+    this.gustsKmh,
+    this.description = '',
+    this.riskNow = 'low',
+    this.reasonsNow = const [],
+    this.nextDate = '',
+    this.riskNext = 'low',
+    this.reasonsNext = const [],
+  });
+}
+
+class FlightConditions {
+  final List<AirportOutlook> airports;
+  final String note;
+  const FlightConditions(this.airports, this.note);
+}
+
+class AssistantAction {
+  final String label;
+  final String route;
+  final Object? arguments;
+  const AssistantAction(this.label, this.route, [this.arguments]);
+}
+
+class AssistantReply {
+  final String intent;
+  final String reply;
+  final List<AssistantAction> actions;
+  const AssistantReply({required this.intent, required this.reply, this.actions = const []});
+}

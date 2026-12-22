@@ -53,4 +53,30 @@ void main() {
     expect(fx.convert(9, 'EUR', 'PKR'), closeTo(2800, 1e-9));
     expect(fx.convert(1, 'XYZ', 'PKR'), 0);
   });
+
+  test('flight conditions and assistant json', () {
+    final f = flightsFromJson({
+      'airports': [
+        {
+          'code': 'KDU',
+          'name': 'Skardu',
+          'now': {'risk': 'high', 'reasons': ['visibility 3.0 km'], 'cloud_cover': 90, 'visibility_km': 3.0},
+          'next_morning': {'date': '2026-12-23', 'risk': 'medium', 'reasons': []},
+        },
+        {'code': 'GIL', 'name': 'Gilgit', 'unavailable': true},
+      ],
+      'note': 'Estimate',
+    });
+    expect(f.airports.first.riskNow, 'high');
+    expect(f.airports.first.riskNext, 'medium');
+    expect(f.airports.last.unavailable, isTrue);
+    final a = assistantFromJson({
+      'intent': 'permit',
+      'reply': '**K2**: restricted',
+      'actions': [
+        {'label': 'Permits guide', 'route': '/tools/guides/detail', 'arguments': 'foreigners-noc-permits'}
+      ],
+    });
+    expect(a.actions.single.arguments, 'foreigners-noc-permits');
+  });
 }

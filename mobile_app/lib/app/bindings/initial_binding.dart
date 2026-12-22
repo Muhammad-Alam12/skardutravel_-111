@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/notifications/notification_service.dart';
 import 'package:skardu_travel/features/explore/data/datasources/explore_remote_data_source.dart';
 import 'package:skardu_travel/features/explore/data/repositories/explore_repository_impl.dart';
 import 'package:skardu_travel/features/explore/domain/repositories/explore_repository.dart';
@@ -88,6 +89,7 @@ class InitialBinding extends Bindings {
     final realtime = Get.put(RealtimeService(storage), permanent: true);
     // something changed on the server (new booking, message, approval...): cached reads are stale now
     realtime.events.listen((_) => api.cache.invalidate());
+    Get.put(NotificationService(realtime, api, storage), permanent: true).init();
     final sync = Get.put(SyncLocalDataSource(storage), permanent: true);
 
     // ---- repositories

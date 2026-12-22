@@ -31,3 +31,17 @@ class GetFxRates extends UseCase<FxRates, String> {
   @override
   Future<Result<FxRates>> call(String base) => _repo.rates(base);
 }
+
+class GetFlightConditions extends UseCase<FlightConditions, NoParams> {
+  const GetFlightConditions(this._repo);
+  final ExploreRepository _repo;
+  @override
+  Future<Result<FlightConditions>> call(NoParams params) => _repo.flights();
+}
+
+class AskAssistant extends UseCase<AssistantReply, String> {
+  const AskAssistant(this._repo);
+  final ExploreRepository _repo;
+  @override
+  Future<Result<AssistantReply>> call(String params) => _repo.ask(params);
+}

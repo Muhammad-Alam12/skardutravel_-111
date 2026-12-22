@@ -12,6 +12,7 @@ import 'package:skardu_travel/features/places/domain/entities/place.dart';
 
 import 'package:skardu_travel/features/explore/presentation/controllers/explore_controllers.dart';
 import 'package:skardu_travel/features/explore/presentation/widgets/destination_card.dart';
+import 'package:skardu_travel/features/explore/presentation/widgets/flight_status_card.dart';
 import 'package:skardu_travel/features/explore/presentation/widgets/plan_trip_banner.dart';
 
 import '../controllers/home_controller.dart';
@@ -25,14 +26,22 @@ class HomePage extends GetView<HomeController> {
   Widget build(BuildContext context) {
     final session = Get.find<SessionController>();
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'ask_skardu',
+        onPressed: () => Get.toNamed(Routes.assistant),
+        icon: const Icon(Icons.auto_awesome),
+        label: Text('ask_skardu'.tr),
+      ),
       body: RefreshIndicator(
         onRefresh: () => ApiCache.forceNetwork(() async {
           await controller.load();
           if (Get.isRegistered<DestinationsController>()) await Get.find<DestinationsController>().load();
+          if (Get.isRegistered<FlightsController>()) await Get.find<FlightsController>().load();
         }),
-        child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+        child: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
           _HomeHeader(session: session),
           const SizedBox(height: 8),
+          const FlightStatusCard(),
           Obx(() => _RoadBanner(problems: controller.roadProblems.length, loaded: controller.roads.isNotEmpty)),
           const PlanTripBanner(),
           SectionHeader('explore_destinations'.tr),

@@ -9,4 +9,6 @@ abstract class ExploreRepository {
   /// Saves the plan as a planner trip and returns the new trip id.
   Future<Result<int>> save(PlanRequest request, {String? title});
   Future<Result<FxRates>> rates(String base);
+  Future<Result<FlightConditions>> flights();
+  Future<Result<AssistantReply>> ask(String message);
 }

@@ -77,3 +77,34 @@ Map<String, dynamic> planQuery(PlanRequest r) => {
       'people': r.people,
       'hotel_level': r.hotelLevel,
     };
+
+FlightConditions flightsFromJson(Map<String, dynamic> j) => FlightConditions(
+      asMapList(j['airports']).map((a) {
+        final now = asMap(a['now']);
+        final next = asMap(a['next_morning']);
+        return AirportOutlook(
+          code: asString(a['code']),
+          name: asString(a['name']),
+          unavailable: asBool(a['unavailable']),
+          temperatureC: asDoubleOrNull(now['temperature_c']),
+          cloudCover: asDoubleOrNull(now['cloud_cover']),
+          visibilityKm: asDoubleOrNull(now['visibility_km']),
+          gustsKmh: asDoubleOrNull(now['gusts_kmh']),
+          description: asString(now['description']),
+          riskNow: asString(now['risk'], 'low'),
+          reasonsNow: asStringList(now['reasons']),
+          nextDate: asString(next['date']),
+          riskNext: asString(next['risk'], 'low'),
+          reasonsNext: asStringList(next['reasons']),
+        );
+      }).toList(),
+      asString(j['note']),
+    );
+
+AssistantReply assistantFromJson(Map<String, dynamic> j) => AssistantReply(
+      intent: asString(j['intent'], 'help'),
+      reply: asString(j['reply']),
+      actions: asMapList(j['actions'])
+          .map((a) => AssistantAction(asString(a['label']), asString(a['route']), a['arguments']))
+          .toList(),
+    );

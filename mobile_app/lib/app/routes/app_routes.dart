@@ -12,6 +12,9 @@ abstract class Routes {
   static const destination = '/destinations/detail';
   static const smartPlanner = '/tools/smart-planner';
   static const currency = '/tools/currency';
+  static const flights = '/tools/flights';
+  static const assistant = '/tools/assistant';
+  static const offlinePack = '/tools/offline-pack';
 
   // discovery
   static const search = '/search';

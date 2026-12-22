@@ -25,7 +25,10 @@ import 'package:skardu_travel/features/extras/presentation/pages/phrasebook_page
 import 'package:skardu_travel/features/extras/presentation/pages/trip_share_page.dart';
 import 'package:skardu_travel/features/extras/presentation/pages/weather_page.dart';
 import 'package:skardu_travel/features/explore/presentation/bindings/explore_binding.dart';
+import 'package:skardu_travel/features/explore/presentation/pages/assistant_page.dart';
 import 'package:skardu_travel/features/explore/presentation/pages/currency_page.dart';
+import 'package:skardu_travel/features/explore/presentation/pages/flights_page.dart';
+import 'package:skardu_travel/features/explore/presentation/pages/offline_pack_page.dart';
 import 'package:skardu_travel/features/explore/presentation/pages/destination_detail_page.dart';
 import 'package:skardu_travel/features/explore/presentation/pages/onboarding_page.dart';
 import 'package:skardu_travel/features/explore/presentation/pages/smart_planner_page.dart';
@@ -145,6 +148,9 @@ class AppPages {
     GetPage(name: Routes.destination, page: () => const DestinationDetailPage()),
     GetPage(name: Routes.smartPlanner, page: () => const SmartPlannerPage(), binding: SmartPlannerBinding()),
     GetPage(name: Routes.currency, page: () => const CurrencyPage(), binding: CurrencyBinding()),
+    GetPage(name: Routes.flights, page: () => const FlightsPage(), binding: FlightsBinding()),
+    GetPage(name: Routes.assistant, page: () => const AssistantPage(), binding: AssistantBinding()),
+    GetPage(name: Routes.offlinePack, page: () => const OfflinePackPage(), binding: OfflinePackBinding()),
 
     // travel tools
     GetPage(name: Routes.weather, page: () => const WeatherPage(), binding: WeatherBinding()),

@@ -1,9 +1,11 @@
 import 'dart:io';
 
+import 'package:get/get.dart';
 import 'package:skardu_travel/core/error/exceptions.dart';
 import 'package:skardu_travel/core/network/api_client.dart';
 import 'package:skardu_travel/core/network/network_info.dart';
 import 'package:skardu_travel/core/offline/offline_queue.dart';
+import 'package:skardu_travel/core/storage/local_storage.dart';
 import 'package:skardu_travel/core/utils/json.dart';
 import 'package:skardu_travel/core/utils/result.dart';
 
@@ -46,9 +48,22 @@ class BookingsRepositoryImpl implements BookingsRepository {
 
   @override
   Future<Result<List<Booking>>> mine() => guard(() async {
-        final server = await _remote.mine();
+        // keep a copy on the phone so tickets and QR codes open with no signal
+        final storage = Get.isRegistered<LocalStorage>() ? Get.find<LocalStorage>() : null;
+        List<Booking> server;
+        try {
+          final raw = asMapList(await _api.get('/bookings/mine'));
+          await storage?.write(_kMine, raw);
+          server = raw.map(BookingModel.fromJson).toList();
+        } on NetworkException {
+          final cached = asMapList(storage?.read(_kMine));
+          if (cached.isEmpty) rethrow;
+          server = cached.map(BookingModel.fromJson).toList();
+        }
         return [..._queuedBookings(), ...server];
       });
+
+  static const _kMine = 'cache_my_bookings';
 
   @override
   Future<Result<List<Booking>>> partner() => guard(_remote.partner);
