@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import Guide, Hotel, Region, RoadStatus, Status, Trek
 from .explore import DESTINATIONS, build_itinerary
-from .extras import EMERGENCY_NUMBERS, WMO, _cached_get
+from .. import weather_service
+from .extras import EMERGENCY_NUMBERS, WMO
 
 router = APIRouter(prefix="/api", tags=["assistant & flights"])
 public = APIRouter(tags=["public pages"])
@@ -57,32 +58,30 @@ def flying_risk(cloud: float, vis_m: float, gust: float, code: int, mountain: bo
 
 
 def _airport_outlook(a: dict) -> dict:
-    data = _cached_get("https://api.open-meteo.com/v1/forecast", {
-        "latitude": a["lat"], "longitude": a["lng"], "timezone": "Asia/Karachi", "forecast_days": 2,
-        "current": "temperature_2m,cloud_cover,visibility,wind_gusts_10m,weather_code",
-        "hourly": "cloud_cover,visibility,wind_gusts_10m,weather_code",
-    })
+    data, stale = weather_service.get_forecast(a["lat"], a["lng"])
     mountain = a["code"] != "ISB"
-    cur = data.get("current", {})
-    now_level, now_why = flying_risk(cur.get("cloud_cover") or 0, cur.get("visibility") or 20000,
-                                     cur.get("wind_gusts_10m") or 0, cur.get("weather_code") or 0, mountain)
+    cur = data.get("current") or {}
+    vis = cur.get("visibility_m")
+    now_level, now_why = flying_risk(cur.get("cloud_cover") or 0, vis if vis is not None else 20000,
+                                     cur.get("gusts_kmh") or 0, cur.get("weather_code") or 0, mountain)
     # flights to the north leave in the morning: look at 07:00-11:00 of the next morning window
-    h = data.get("hourly", {})
     now = datetime.now(PKT)
     target = now.date() if now.hour < 9 else now.date() + timedelta(days=1)
     worst, worst_why = "low", []
     rank = {"low": 0, "medium": 1, "high": 2}
-    for i, t in enumerate(h.get("time", [])):
+    for h in data.get("hourly") or []:
+        t = h.get("time") or ""
         if not t.startswith(target.isoformat()) or not (7 <= int(t[11:13]) <= 11):
             continue
-        lvl, why = flying_risk(h["cloud_cover"][i] or 0, h["visibility"][i] if h["visibility"][i] is not None else 20000,
-                               h["wind_gusts_10m"][i] or 0, h["weather_code"][i] or 0, mountain)
+        hv = h.get("visibility_m")
+        lvl, why = flying_risk(h.get("cloud_cover") or 0, hv if hv is not None else 20000,
+                               h.get("gusts_kmh") or 0, h.get("weather_code") or 0, mountain)
         if rank[lvl] > rank[worst]:
             worst, worst_why = lvl, why
     return {
-        "code": a["code"], "name": a["name"],
-        "now": {"temperature_c": cur.get("temperature_2m"), "cloud_cover": cur.get("cloud_cover"),
-                "visibility_km": round((cur.get("visibility") or 0) / 1000, 1), "gusts_kmh": cur.get("wind_gusts_10m"),
+        "code": a["code"], "name": a["name"], "stale": stale, "source": data.get("source"),
+        "now": {"temperature_c": cur.get("temperature_c"), "cloud_cover": cur.get("cloud_cover"),
+                "visibility_km": round((vis if vis is not None else 0) / 1000, 1), "gusts_kmh": cur.get("gusts_kmh"),
                 "description": WMO.get(cur.get("weather_code"), "—"), "risk": now_level, "reasons": now_why},
         "next_morning": {"date": target.isoformat(), "risk": worst, "reasons": worst_why},
     }
@@ -98,7 +97,7 @@ def flight_conditions():
         except Exception:  # noqa: BLE001 - one airport failing shouldn't hide the others
             out.append({"code": a["code"], "name": a["name"], "unavailable": True})
     return {"airports": out,
-            "note": "Estimate from Open-Meteo weather. Skardu and Gilgit need clear skies; always confirm with PIA. "
+            "note": "Estimate from weather (Open-Meteo / MET Norway). Skardu and Gilgit need clear skies; always confirm with PIA. "
                     "Keep a spare day in your plan."}
 
 

@@ -1,9 +1,10 @@
 """Flight-delay predictor, permit checker, Ask Skardu assistant and the privacy page."""
+from app import weather_service
 from app.routers import assistant
 
 
 def _fake_weather(bad_kdu=True):
-    def fake(url, params):
+    def fake(url, params, headers=None):
         bad = bad_kdu and abs(params["latitude"] - 35.335) < 0.01
         cur = {"temperature_2m": -3, "cloud_cover": 90 if bad else 5, "visibility": 3000 if bad else 30000,
                "wind_gusts_10m": 10, "weather_code": 73 if bad else 0}
@@ -22,7 +23,8 @@ def test_flying_risk_rules():
 
 
 def test_flight_conditions(client, monkeypatch):
-    monkeypatch.setattr(assistant, "_cached_get", _fake_weather())
+    weather_service.reset_cache()
+    monkeypatch.setattr(weather_service, "_get_json", _fake_weather())
     d = client.get("/api/flights/conditions").json()
     by = {a["code"]: a for a in d["airports"]}
     assert by["KDU"]["now"]["risk"] == "high" and "visibility" in " ".join(by["KDU"]["now"]["reasons"])
@@ -36,7 +38,8 @@ def test_permits(client):
 
 
 def test_assistant_intents(client, monkeypatch):
-    monkeypatch.setattr(assistant, "_cached_get", _fake_weather())
+    weather_service.reset_cache()
+    monkeypatch.setattr(weather_service, "_get_json", _fake_weather())
     ask = lambda m: client.post("/api/assistant", json={"message": m}).json()
     p = ask("Plan 4 days in Skardu and Hunza in October for 3 people")
     assert p["intent"] == "plan" and len(p["plan"]["days"]) == 4 and p["plan"]["people"] == 3

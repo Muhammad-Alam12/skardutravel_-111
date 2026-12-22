@@ -3,13 +3,14 @@
 Runs once on startup when SEED_DEMO is on (default). Safe to run again: it stops if the demo host exists.
 All demo accounts use the password DEMO_PASSWORD. Remove them any time from the admin panel.
 """
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .models import (Booking, BookingStatus, BookingType, DriverState, FixedRoute, Hotel, LostFound, Notification,
-                     Offer, PaymentMethod, Place, PlacePost, Region, Review, Role, Room, Status, TourPackage, Trek,
+from .models import (Booking, BookingStatus, BookingType, DriverState, FixedRoute, Hotel, LostFound, Message,
+                     Notification,
+                     Offer, PaymentMethod, Place, PlacePost, Region, Review, Role, Room, Status, TourPackage, Trek, utcnow,
                      User, Vehicle)
 from .security import hash_password, verify_password
 from .utils import referral_code
@@ -226,6 +227,146 @@ def seed_demo(db: Session):
                      description="Lost near the boat jetty on the last trip.", contact=t2.phone))
     db.add(Notification(user_id=None, title="Welcome to Skardu Travel",
                         body="Explore hotels, rides and tours across Gilgit-Baltistan. Use WELCOME10 for 10% off."))
+    db.commit()
+
+
+# ------------------------------------------------ recent activity (admin dashboard chart and approvals)
+GUESTS = [("guest1", "Hina Javed", "+923001110011"), ("guest2", "Faraz Qureshi", "+923001110012"),
+          ("guest3", "Sara Malik", "+923001110013"), ("guest4", "Usman Ali", "+923001110014")]
+
+PENDING_LISTINGS = {  # shown in the admin app's "Pending approvals" until an admin decides
+    "hotel": ("host", "Hotel Serene (Gilgit)", "hotel", "Gilgit City", 35.9180, 74.3140, "gilgit",
+              ["heater", "hot_water", "wifi", "parking"], [("Standard Double", 2, 6, 9000, 12000)]),
+    "tour": ("Jeep Safari Tour (Deosai, 4 days)", "safari", 4, 42000, 8, 35.03, 75.44,
+             "Four days across Deosai: Sheosar Lake, Bara Pani camp and wildlife spotting at sunrise."),
+    "tour2": ("Baltit Fort Visit (group of 12)", "experience", 1, 4500, 12, 36.3262, 74.6696,
+              "Guided morning visit of Baltit Fort and old Karimabad, with apricot tea in the bazaar."),
+    "vehicle": ("driver", "4x4", "Toyota Hilux Revo (new)", "GLT-4455", 5, 16000, "Gilgit", False, ["4wd", "ac"]),
+}
+
+
+def _bookings_for(day: date) -> int:
+    """A steady, made-up but realistic number of demo bookings for a day (2-9, busier at weekends)."""
+    return 2 + (day.toordinal() * 7 + 3) % 6 + (2 if day.weekday() >= 4 else 0)
+
+
+def seed_demo_activity(db: Session, days: int = 14):
+    """Keeps the admin dashboard looking alive with demo data:
+
+    - bookings by four demo guests on each of the last `days` days (codes DA<yymmdd><n>, made once per day,
+      so the chart stays full however long the server runs);
+    - a pending hotel, two pending tours and a pending vehicle for the approvals list (made once).
+
+    Needs the demo hosts from `seed_demo`. Safe to run on every start-up."""
+    host = db.scalar(select(User).where(User.email == f"host{D}"))
+    if not host:
+        return
+    pw = None
+    guests = []
+    for key, name, phone in GUESTS:
+        u = db.scalar(select(User).where(User.email == f"{key}{D}"))
+        if not u:
+            pw = pw or hash_password(DEMO_PASSWORD)
+            u = User(full_name=name, email=f"{key}{D}", phone=phone, role=Role.user, password_hash=pw,
+                     referral_code=referral_code(db), nationality="Pakistani")
+            db.add(u)
+            db.flush()
+        guests.append(u)
+
+    rooms = list(db.execute(select(Room, Hotel).join(Hotel, Room.hotel_id == Hotel.id)
+                            .where(Hotel.approval == Status.approved, Hotel.owner_id.isnot(None), Room.quantity >= 4)
+                            .order_by(Room.id).limit(12)).all())
+    tours = list(db.scalars(select(TourPackage).where(TourPackage.approval == Status.approved).order_by(TourPackage.id)))
+    if rooms:
+        today = date.today()
+        existing = set(db.scalars(select(Booking.code).where(Booking.code.like("DA%"))))
+        for back in range(days):
+            day = today - timedelta(days=back)
+            for n in range(_bookings_for(day)):
+                code = f"DA{day:%y%m%d}{n}"
+                if code in existing:
+                    continue
+                k = day.toordinal() + n
+                who = guests[k % len(guests)]
+                created = datetime.combine(day, time(8 + (k * 5) % 12, (k * 17) % 60))
+                if tours and n % 4 == 3:
+                    t = tours[k % len(tours)]
+                    b = Booking(code=code, type=BookingType.tour, user_id=who.id, partner_id=t.guide_id, tour_id=t.id,
+                                start_date=day + timedelta(days=10 + k % 20), guests=2,
+                                amount=t.price_per_person * 2, commission=t.price_per_person * 2 * 0.05)
+                else:
+                    r, h = rooms[k % len(rooms)]
+                    nights = 1 + k % 3
+                    ci = day + timedelta(days=5 + k % 25)
+                    b = Booking(code=code, type=BookingType.hotel, user_id=who.id, partner_id=h.owner_id,
+                                hotel_id=h.id, room_id=r.id, check_in=ci, check_out=ci + timedelta(days=nights),
+                                guests=min(2, r.capacity), amount=r.price_per_night * nights,
+                                commission=r.price_per_night * nights * 0.05)
+                b.payment_method = PaymentMethod.cash if k % 3 else PaymentMethod.easypaisa_manual
+                paid = back > 2 or n % 2 == 0
+                b.status = BookingStatus.confirmed if paid else BookingStatus.pending
+                b.payment_status = "paid" if paid else "unpaid"
+                b.created_at = created
+                db.add(b)
+
+    # pending listings (only once; an admin's approve / reject sticks)
+    users = {u.email: u for u in db.scalars(select(User).where(User.email.like(f"%{D}")))}
+    owner, name, typ, city, lat, lng, reg, amen, rms = PENDING_LISTINGS["hotel"]
+    if not db.scalar(select(Hotel).where(Hotel.name == name)):
+        region = db.scalar(select(Region).where(Region.slug == reg))
+        h = Hotel(owner_id=users[f"{owner}{D}"].id, name=name, type=typ, city=city, address=city, lat=lat, lng=lng,
+                  region_id=region.id if region else None, amenities=amen, approval=Status.pending,
+                  photos=[pic("gbserena1"), pic("gbserena2")], phone=users[f"{owner}{D}"].phone,
+                  description=f"{name}: new listing waiting for approval. Quiet rooms near the river.",
+                  check_in_time="14:00", check_out_time="12:00", free_cancellation_hours=24)
+        db.add(h)
+        db.flush()
+        for rn, cap, qty, price, peak in rms:
+            db.add(Room(hotel_id=h.id, name=rn, capacity=cap, quantity=qty, price_per_night=price,
+                        peak_price_per_night=peak, photos=[pic("gbserenaroom")]))
+    guide = users.get(f"guide{D}")
+    for key in ("tour", "tour2"):
+        title, kind, tdays, price, group, lat, lng, desc = PENDING_LISTINGS[key]
+        if guide and not db.scalar(select(TourPackage).where(TourPackage.title == title)):
+            db.add(TourPackage(guide_id=guide.id, title=title, kind=kind, days=tdays, price_per_person=price,
+                               max_group=group, languages=["English", "Urdu"], photos=[pic(f"gb{key}pending")],
+                               lat=lat, lng=lng, description=desc, approval=Status.pending))
+    owner, typ, model, plate, seats, rent, city, self_drive, feats = PENDING_LISTINGS["vehicle"]
+    if f"{owner}{D}" in users and not db.scalar(select(Vehicle).where(Vehicle.plate_number == plate)):
+        db.add(Vehicle(driver_id=users[f"{owner}{D}"].id, type=typ, make_model=model, plate_number=plate, seats=seats,
+                       rent_per_day=rent, city=city, self_drive=self_drive, with_driver=not self_drive,
+                       fuel_included=True, features=feats, approval=Status.pending, photos=[pic("gbhiluxpending")],
+                       description=f"{model}, newly listed and waiting for approval."))
+    db.commit()
+    seed_demo_chat(db)
+
+
+CHAT = [  # who, minutes after the first message, text
+    ("traveler", 0, "Salaam! We land in Skardu at 11:30. Can someone pick us up from the airport?"),
+    ("support", 6, "Wa alaikum salaam Ayesha! Yes, the hotel offers an airport pickup for Rs 2,500. "
+                   "I have asked the host to arrange it for your arrival."),
+    ("host2", 15, "Pickup is confirmed. Our driver Abbas will wait outside arrivals with a Skardu Travel sign."),
+    ("traveler", 21, "Shukriya! Is the Deosai road open in our dates?"),
+    ("support", 30, "Deosai normally opens in June, so it will be closed then. We suggest Shangrila and "
+                    "Upper Kachura instead; both are open all year."),
+]
+
+
+def seed_demo_chat(db: Session):
+    """A booking conversation between traveler@demo, support@demo and the host, so chat is never empty."""
+    b = db.scalar(select(Booking).where(Booking.code == "DEMO0003"))
+    if not b or db.scalar(select(Message).where(Message.booking_id == b.id)):
+        return
+    users = {u.email.split("@")[0]: u for u in db.scalars(select(User).where(User.email.like(f"%{D}")))}
+    if not all(k in users for k in ("traveler", "support")):
+        return
+    start = utcnow() - timedelta(hours=3)
+    for i, (who, minutes, text) in enumerate(CHAT):
+        sender = users.get(who) or db.get(User, b.partner_id)
+        receiver = b.partner_id if sender.id == b.user_id else b.user_id
+        db.add(Message(booking_id=b.id, sender_id=sender.id, receiver_id=receiver, body=text,
+                       client_ref=f"demo-chat-{b.id}-{i}", is_read=i < len(CHAT) - 1,
+                       created_at=start + timedelta(minutes=minutes)))
     db.commit()
 
 

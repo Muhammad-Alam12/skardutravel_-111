@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import (
     Booking, BookingStatus, BookingType, Favorite, Hotel, Message, Notification, Review, Role,
-    SOSAlert, TourPackage, User,
+    SOSAlert, TourPackage, User, Vehicle,
 )
 from ..realtime import manager
 from ..schemas import FavoriteIn, MessageIn, ReplyIn, ReviewIn, SOSIn
@@ -97,11 +97,45 @@ def remove_favorite(item_type: str, item_id: int, user: User = Depends(current_u
 
 
 # ------------------------------------------------ chat
+# One conversation per booking. Who may read and post: the traveler who booked, the partner of the booking
+# (host / driver / guide), the owner of the booked listing, and staff (admin, support).
+STAFF = (Role.admin, Role.support)
+
+
+def _listing_owner_id(db: Session, b: Booking) -> int | None:
+    if b.hotel_id:
+        h = db.get(Hotel, b.hotel_id)
+        return h.owner_id if h else None
+    if b.tour_id:
+        t = db.get(TourPackage, b.tour_id)
+        return t.guide_id if t else None
+    if b.vehicle_id:
+        v = db.get(Vehicle, b.vehicle_id)
+        return v.driver_id if v else None
+    return None
+
+
+def _can_chat(db: Session, b: Booking, user: User) -> bool:
+    return (user.role in STAFF or user.id in (b.user_id, b.partner_id)
+            or user.id == _listing_owner_id(db, b))
+
+
 def _booking_for_chat(db: Session, booking_id: int, user: User) -> Booking:
     b = get_or_404(db, Booking, booking_id)
-    if user.id not in (b.user_id, b.partner_id) and user.role not in (Role.admin, Role.support):
-        raise HTTPException(403, "Not your booking")
+    if not _can_chat(db, b, user):
+        raise HTTPException(403, "You are not part of this booking's conversation")
     return b
+
+
+def _message_out(m: Message, senders: dict[int, User]) -> dict:
+    u = senders.get(m.sender_id)
+    return {**to_dict(m), "sender_name": u.full_name if u else None,
+            "sender_role": u.role.value if u and u.role else None}
+
+
+def _senders(db: Session, ids) -> dict[int, User]:
+    ids = set(ids)
+    return {u.id: u for u in db.scalars(select(User).where(User.id.in_(ids)))} if ids else {}
 
 
 @router.get("/chat/{booking_id}")
@@ -109,24 +143,71 @@ def chat_history(booking_id: int, user: User = Depends(current_user), db: Sessio
     b = _booking_for_chat(db, booking_id, user)
     db.execute(update(Message).where(Message.booking_id == b.id, Message.receiver_id == user.id).values(is_read=True))
     db.commit()
-    msgs = db.scalars(select(Message).where(Message.booking_id == b.id).order_by(Message.created_at))
-    return [to_dict(m) for m in msgs]
+    msgs = list(db.scalars(select(Message).where(Message.booking_id == b.id).order_by(Message.created_at, Message.id)))
+    senders = _senders(db, (m.sender_id for m in msgs))
+    return [_message_out(m, senders) for m in msgs]
 
 
 @router.post("/chat/{booking_id}", status_code=201)
 def send_message(booking_id: int, data: MessageIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     b = _booking_for_chat(db, booking_id, user)
+    if not data.body.strip():
+        raise HTTPException(422, "Message is empty")
     if data.client_ref:
         dup = db.scalar(select(Message).where(Message.client_ref == data.client_ref))
         if dup:
-            return to_dict(dup)
+            return _message_out(dup, _senders(db, [dup.sender_id]))
+    # the traveler writes to the partner; the partner, the listing owner and staff write to the traveler
     receiver = b.partner_id if user.id == b.user_id else b.user_id
-    m = Message(booking_id=b.id, sender_id=user.id, receiver_id=receiver, body=data.body, client_ref=data.client_ref)
+    m = Message(booking_id=b.id, sender_id=user.id, receiver_id=receiver, body=data.body.strip(),
+                client_ref=data.client_ref)
     db.add(m)
     db.commit()
-    payload = {"type": "message", **to_dict(m)}
+    out = _message_out(m, {user.id: user})
+    payload = {"type": "message", **out}
     manager.send_later(receiver, payload)
-    return to_dict(m)
+    if user.role in STAFF and b.partner_id not in (user.id, receiver):
+        manager.send_later(b.partner_id, payload)  # the host also sees what support told their guest
+    return out
+
+
+@router.get("/chats")
+def my_conversations(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Conversations list: every booking with messages that this user may read (staff see all of them),
+    newest first, with the latest message and the unread count."""
+    from .bookings import booking_title  # local import: bookings imports from this module's neighbours
+
+    staff = user.role in STAFF
+    booking_ids = list(db.scalars(select(Message.booking_id).where(Message.booking_id.isnot(None)).distinct()))
+    if not booking_ids:
+        return []
+    bookings = list(db.scalars(select(Booking).where(Booking.id.in_(booking_ids))))
+    if not staff:
+        bookings = [b for b in bookings if _can_chat(db, b, user)]
+    staff_ids = set(db.scalars(select(User.id).where(User.role.in_(STAFF))))
+    out = []
+    for b in bookings:
+        msgs = list(db.scalars(select(Message).where(Message.booking_id == b.id).order_by(Message.created_at, Message.id)))
+        if not msgs:
+            continue
+        last = msgs[-1]
+        if staff:
+            # for staff: messages from traveler / partner since the team last answered
+            last_staff = max((i for i, m in enumerate(msgs) if m.sender_id in staff_ids), default=-1)
+            unread = sum(1 for m in msgs[last_staff + 1:] if m.sender_id not in staff_ids)
+        else:
+            unread = sum(1 for m in msgs if m.receiver_id == user.id and not m.is_read)
+        traveler = db.get(User, b.user_id)
+        partner = db.get(User, b.partner_id)
+        other = partner if user.id == b.user_id else traveler
+        out.append({"booking_id": b.id, "code": b.code, "type": b.type.value, "title": booking_title(db, b),
+                    "status": b.status.value, "traveler_name": traveler.full_name if traveler else None,
+                    "partner_name": partner.full_name if partner else None,
+                    "other_name": other.full_name if other else None,
+                    "last_message": last.body, "last_sender_id": last.sender_id,
+                    "last_at": last.created_at.isoformat(), "unread": unread, "messages": len(msgs)})
+    out.sort(key=lambda c: c["last_at"], reverse=True)
+    return out
 
 
 # ------------------------------------------------ notifications

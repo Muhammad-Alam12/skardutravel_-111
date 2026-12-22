@@ -176,7 +176,7 @@ def test_search_sync_and_roads(client, admin):
 
 
 def test_routing_weather_fuel_mocked(client, monkeypatch):
-    def fake(url, params):
+    def fake(url, params, headers=None):
         if "open-meteo" in url:
             return {"current": {"temperature_2m": -3, "wind_speed_10m": 10, "weather_code": 73},
                     "daily": {"time": ["2026-12-21"], "weather_code": [75], "temperature_2m_max": [1],
@@ -186,10 +186,11 @@ def test_routing_weather_fuel_mocked(client, monkeypatch):
                 [74.30, 35.92], [74.61, 35.69], [74.62, 36.30]]}}]}
         return []
     monkeypatch.setattr(discover, "_cached_get", fake)
-    from app.routers import extras
-    monkeypatch.setattr(extras, "_cached_get", fake)
+    from app import weather_service
+    weather_service.reset_cache()
+    monkeypatch.setattr(weather_service, "_get_json", fake)
     w = client.get("/api/weather", params={"lat": 36.3, "lng": 74.6}).json()
-    assert w["current"]["description"] == "Snow" and w["alerts"]
+    assert w["current"]["description"] == "Snow" and w["alerts"] and w["available"] is True
     r = client.get("/api/route", params={"from_lat": 35.92, "from_lng": 74.30, "to_lat": 36.30, "to_lng": 74.62}).json()
     assert r["distance_km"] == 100 and r["duration_min"] == 120 and r["geometry"][0] == [35.92, 74.30]
     f = client.get("/api/route/fuel", params={"from_lat": 35.92, "from_lng": 74.30, "to_lat": 36.30, "to_lng": 74.62}).json()

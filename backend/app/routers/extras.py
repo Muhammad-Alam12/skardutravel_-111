@@ -1,6 +1,6 @@
 """Travel tools: weather, emergency, trip share, guides, trip planner & group split,
 budget, season, packing list, fuel along route, traveler posts, events, phrasebook,
-referrals, lost & found. All free (Open-Meteo needs no API key)."""
+referrals, lost & found. All free (Open-Meteo / MET Norway need no API key)."""
 import secrets
 from datetime import date, timedelta
 
@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy import extract, or_, select
 from sqlalchemy.orm import Session
 
+from .. import weather_service
 from ..database import get_db
 from ..models import (
     Booking, Event, Guide, LostFound, Place, PlacePost, Role, ShareLink, Status, Trip, TripExpense,
@@ -21,7 +22,7 @@ from ..schemas import (
 )
 from ..security import current_user
 from ..utils import get_or_404, haversine_km, to_dict
-from .discover import _cached_get, route as osrm_route
+from .discover import route as osrm_route
 
 router = APIRouter(prefix="/api", tags=["travel tools"])
 
@@ -33,28 +34,32 @@ WMO = {0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fo
        95: "Thunderstorm", 96: "Thunderstorm, hail", 99: "Thunderstorm, hail"}
 
 
+WEATHER_UNAVAILABLE = "Weather is unavailable right now. Tap to try again in a little while."
+
+
 @router.get("/weather")
 def weather(lat: float, lng: float):
-    data = _cached_get("https://api.open-meteo.com/v1/forecast", {
-        "latitude": round(lat, 3), "longitude": round(lng, 3),
-        "current": "temperature_2m,wind_speed_10m,weather_code",
-        "daily": "weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum",
-        "timezone": "Asia/Karachi", "forecast_days": 7,
-    })
-    cur = data.get("current", {})
-    d = data.get("daily", {})
+    """Current weather, 7-day forecast and snow / heavy-rain alerts. Never fails with 5xx: when no provider
+    answers it returns available:false with a friendly message (the app shows "tap to retry")."""
+    try:
+        data, stale = weather_service.get_forecast(lat, lng)
+    except weather_service.WeatherUnavailable:
+        return {"available": False, "message": WEATHER_UNAVAILABLE, "current": None, "daily": [], "alerts": []}
+    except Exception:  # noqa: BLE001 - never a 5xx for weather
+        return {"available": False, "message": WEATHER_UNAVAILABLE, "current": None, "daily": [], "alerts": []}
+    cur = data.get("current") or {}
     daily, alerts = [], []
-    for i, day in enumerate(d.get("time", [])):
-        code = d["weather_code"][i]
-        snow = d["snowfall_sum"][i] or 0
-        item = {"date": day, "max_c": d["temperature_2m_max"][i], "min_c": d["temperature_2m_min"][i],
-                "snow_cm": snow, "precip_mm": d["precipitation_sum"][i], "description": WMO.get(code, "—")}
-        daily.append(item)
+    for d in data.get("daily") or []:
+        snow = d.get("snow_cm") or 0
+        precip = d.get("precip_mm") or 0
+        daily.append({"date": d["date"], "max_c": d.get("max_c"), "min_c": d.get("min_c"), "snow_cm": snow,
+                      "precip_mm": precip, "description": WMO.get(d.get("weather_code"), "—")})
         if snow >= 5:
-            alerts.append(f"Heavy snow ({snow:.0f} cm) expected on {day}. Passes may close.")
-        elif (d["precipitation_sum"][i] or 0) >= 20:
-            alerts.append(f"Heavy rain on {day}. Landslide risk on KKH and jeep tracks.")
-    return {"current": {"temperature_c": cur.get("temperature_2m"), "wind_kmh": cur.get("wind_speed_10m"),
+            alerts.append(f"Heavy snow ({snow:.0f} cm) expected on {d['date']}. Passes may close.")
+        elif precip >= 20:
+            alerts.append(f"Heavy rain on {d['date']}. Landslide risk on KKH and jeep tracks.")
+    return {"available": True, "stale": stale, "source": data.get("source"),
+            "current": {"temperature_c": cur.get("temperature_c"), "wind_kmh": cur.get("wind_kmh"),
                         "weather_code": cur.get("weather_code"),
                         "description": WMO.get(cur.get("weather_code"), "—")},
             "daily": daily, "alerts": alerts}

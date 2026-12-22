@@ -12,7 +12,7 @@ from .realtime import manager
 from .routers import admin, assistant, auth, bookings, content, discover, explore, extras, hotels, marketplace, rides, social, tours, uploads
 from .security import _user_from_token, hash_password
 from .seed import ensure_content, seed
-from .demo import ensure_demo_admin, seed_demo
+from .demo import ensure_demo_admin, seed_demo, seed_demo_activity
 from .utils import referral_code
 
 
@@ -27,6 +27,7 @@ def init_db():
         ensure_content(db)
         if settings.SEED_DEMO:
             seed_demo(db)
+            seed_demo_activity(db)
         ensure_demo_admin(db, settings.SEED_DEMO and settings.DEMO_ADMIN)
 
 
