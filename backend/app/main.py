@@ -9,9 +9,9 @@ from .config import settings
 from .database import Base, SessionLocal, engine
 from .models import Booking, Role, User
 from .realtime import manager
-from .routers import admin, auth, bookings, content, discover, extras, hotels, marketplace, rides, social, tours, uploads
+from .routers import admin, auth, bookings, content, discover, explore, extras, hotels, marketplace, rides, social, tours, uploads
 from .security import _user_from_token, hash_password
-from .seed import seed
+from .seed import ensure_content, seed
 from .demo import seed_demo
 from .utils import referral_code
 
@@ -24,6 +24,7 @@ def init_db():
                         password_hash=hash_password(settings.ADMIN_PASSWORD), referral_code=referral_code(db)))
             db.commit()
         seed(db)
+        ensure_content(db)
         if settings.SEED_DEMO:
             seed_demo(db)
 
@@ -48,7 +49,7 @@ app.add_middleware(GZipMiddleware, minimum_size=800)
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.CORS_ORIGINS.split(",")],
                    allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
 
-for r in (auth, uploads, marketplace, content, hotels, rides, tours, bookings, social, discover, extras, admin):
+for r in (auth, uploads, marketplace, content, hotels, rides, tours, bookings, social, discover, extras, explore, admin):
     app.include_router(r.router)
 app.include_router(extras.share_page)
 

@@ -24,6 +24,11 @@ import 'package:skardu_travel/features/extras/presentation/pages/packing_page.da
 import 'package:skardu_travel/features/extras/presentation/pages/phrasebook_page.dart';
 import 'package:skardu_travel/features/extras/presentation/pages/trip_share_page.dart';
 import 'package:skardu_travel/features/extras/presentation/pages/weather_page.dart';
+import 'package:skardu_travel/features/explore/presentation/bindings/explore_binding.dart';
+import 'package:skardu_travel/features/explore/presentation/pages/currency_page.dart';
+import 'package:skardu_travel/features/explore/presentation/pages/destination_detail_page.dart';
+import 'package:skardu_travel/features/explore/presentation/pages/onboarding_page.dart';
+import 'package:skardu_travel/features/explore/presentation/pages/smart_planner_page.dart';
 import 'package:skardu_travel/features/home/presentation/bindings/shell_binding.dart';
 import 'package:skardu_travel/features/home/presentation/pages/shell_page.dart';
 import 'package:skardu_travel/features/hotels/presentation/bindings/hotels_binding.dart';
@@ -134,6 +139,12 @@ class AppPages {
     GetPage(name: Routes.earnings, page: () => const EarningsPage(), binding: EarningsBinding()),
     GetPage(name: Routes.guideTours, page: () => const GuideToursPage(), binding: GuideToursBinding()),
     GetPage(name: Routes.tourForm, page: () => const TourFormPage(), binding: GuideToursBinding()),
+
+    // explore & smart planning
+    GetPage(name: Routes.onboarding, page: () => const OnboardingPage(), transition: Transition.fadeIn),
+    GetPage(name: Routes.destination, page: () => const DestinationDetailPage()),
+    GetPage(name: Routes.smartPlanner, page: () => const SmartPlannerPage(), binding: SmartPlannerBinding()),
+    GetPage(name: Routes.currency, page: () => const CurrencyPage(), binding: CurrencyBinding()),
 
     // travel tools
     GetPage(name: Routes.weather, page: () => const WeatherPage(), binding: WeatherBinding()),

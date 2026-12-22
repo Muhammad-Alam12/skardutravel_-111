@@ -2,7 +2,7 @@
 
 /// Shows the "Demo accounts" helper on the login screens (tap to fill a demo login).
 /// Turn this off for a production release.
-const bool kShowDemoLogins = true;
+const bool kShowDemoLogins = bool.fromEnvironment('SHOW_DEMO_LOGINS', defaultValue: true);
 
 /// A login that exists on the demo server (`SEED_DEMO=true`).
 class DemoAccount {

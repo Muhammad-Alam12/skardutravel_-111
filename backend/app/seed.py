@@ -138,3 +138,54 @@ def seed(db: Session):
                      description="Use code WELCOME10 for 10% off your first booking.", discount_percent=0))
         db.add(PromoCode(code="WELCOME10", percent_off=10, max_discount=3000))
     db.commit()
+
+
+# ------------------------------------------------ content updates for databases that were seeded earlier
+_OLD_FOREIGNERS_BODY = GUIDES[0][3]
+
+NEW_GUIDES = [
+    ("foreigners-noc-permits", "Foreigners: NOC, permits and registration (2026)", "foreigners",
+     "## What foreigners need\n"
+     "- A valid passport and Pakistan visa; keep **several photocopies** for checkposts.\n"
+     "- **No NOC** is needed for Gilgit, Hunza, Nagar, Skardu, Shigar, Khaplu, Astore, Ghizer, Fairy Meadows or Deosai.\n"
+     "- Foreign nationals **must register** with local authorities in Gilgit-Baltistan; do it at checkposts or your hotel when asked.\n"
+     "- **Restricted zones** need a trekking permit filed by a **licensed tour operator**, with a licensed guide and porters: "
+     "areas within 10 miles of the China border or 5 miles of the LoC, and treks such as K2 Base Camp / Concordia / "
+     "Gondogoro La (the restricted zone starts at Askoli).\n"
+     "- Peaks above 6,500 m need a mountaineering permit; allow up to 2 months.\n"
+     "- Rules change: confirm with the GB Tourism Department (visitgilgitbaltistan.gov.pk) or your operator."),
+    ("money-atms-cash", "Money: cash, ATMs and cards", "money",
+     "- Pakistani rupees (PKR) are used everywhere; **cash is king** in the mountains.\n"
+     "- Skardu city has ATMs (HBL, UBL, Bank Alfalah near the bazaar), but they can run out of cash in peak season.\n"
+     "- There are **no reliable ATMs** in Shigar, Khaplu, Deosai or small villages: withdraw in Skardu, Gilgit or Aliabad first.\n"
+     "- Cards work only in a few bigger hotels. Jeep hire, guesthouses and food stops are cash only.\n"
+     "- Carry small notes; change is often scarce. Use the currency converter in the app to check prices."),
+    ("sim-connectivity", "SIM cards and mobile signal", "connectivity",
+     "- **SCOM** (built for Gilgit-Baltistan) reaches furthest into remote valleys; Jazz, Zong and Telenor work in the main towns.\n"
+     "- Buy a SIM in Islamabad or in Skardu / Gilgit bazaar with your passport (biometric registration, a few minutes).\n"
+     "- Signal stops beyond the last villages and on most treks: download offline maps in the app and share your trip link before you go.\n"
+     "- Power cuts are common; carry a power bank."),
+    ("best-time-to-visit", "Best time to visit, month by month", "season",
+     "- **April**: cherry and apricot blossom in Hunza and Skardu; cold nights.\n"
+     "- **May-June**: everything opens; Khunjerab from about May 1, Deosai from June.\n"
+     "- **July-August**: peak season and K2 trekking; monsoon can cause landslides, so keep spare days.\n"
+     "- **September-October**: clear skies and autumn colours, fewer crowds. The best all-round time.\n"
+     "- **November-March**: snow, closed high passes (Babusar, Khunjerab, Deosai, Shandur). Skardu and Hunza are still reachable via the KKH; "
+     "Naltar has skiing."),
+    ("getting-to-skardu", "Getting to Skardu", "transport",
+     "- **By air**: Islamabad to Skardu takes about 1 hour, but flights are **weather-dependent** and often cancelled; keep a spare day.\n"
+     "- **By road**: Islamabad - KKH - Jaglot - Skardu Road (S-1). Plan 2 days; don't drive after dark.\n"
+     "- In winter Babusar Pass is closed, so use the Karakoram Highway via Besham and Chilas.\n"
+     "- Deosai is a **day trip** now: camping and seasonal hotels inside the park are no longer allowed."),
+]
+
+
+def ensure_content(db: Session):
+    """Adds guides that newer versions ship, and refreshes ones the admin never edited. Safe to run every start."""
+    for slug, title, cat, body in NEW_GUIDES:
+        g = db.scalar(select(Guide).where(Guide.slug == slug))
+        if not g:
+            db.add(Guide(slug=slug, title=title, category=cat, body_markdown=body))
+        elif g.body_markdown == _OLD_FOREIGNERS_BODY:
+            g.title, g.body_markdown = title, body
+    db.commit()

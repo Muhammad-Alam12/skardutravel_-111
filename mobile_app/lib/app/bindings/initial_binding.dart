@@ -1,4 +1,7 @@
 import 'package:get/get.dart';
+import 'package:skardu_travel/features/explore/data/datasources/explore_remote_data_source.dart';
+import 'package:skardu_travel/features/explore/data/repositories/explore_repository_impl.dart';
+import 'package:skardu_travel/features/explore/domain/repositories/explore_repository.dart';
 import 'package:skardu_travel/app/flavor.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/network/api_client.dart';
@@ -117,6 +120,7 @@ class InitialBinding extends Bindings {
     Get.put<MyPlacesRepository>(MyPlacesRepositoryImpl(MyPlacesRemoteDataSource(api)), permanent: true);
     final offers = Get.put<OffersRepository>(OffersRepositoryImpl(OffersRemoteDataSource(api)), permanent: true);
     Get.put<RentalsRepository>(RentalsRepositoryImpl(RentalsRemoteDataSource(api)), permanent: true);
+    Get.put<ExploreRepository>(ExploreRepositoryImpl(ExploreRemoteDataSource(api), storage), permanent: true);
     Get.put<AdminRepository>(AdminRepositoryImpl(AdminRemoteDataSource(api)), permanent: true);
 
     // app-wide cache of live offers (badges on cards, home strip)

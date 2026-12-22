@@ -10,6 +10,10 @@ import 'package:skardu_travel/features/hotels/presentation/widgets/hotel_card.da
 import 'package:skardu_travel/features/offers/presentation/widgets/offer_widgets.dart';
 import 'package:skardu_travel/features/places/domain/entities/place.dart';
 
+import 'package:skardu_travel/features/explore/presentation/controllers/explore_controllers.dart';
+import 'package:skardu_travel/features/explore/presentation/widgets/destination_card.dart';
+import 'package:skardu_travel/features/explore/presentation/widgets/plan_trip_banner.dart';
+
 import '../controllers/home_controller.dart';
 import '../controllers/shell_controller.dart';
 import '../widgets/tool_grid.dart';
@@ -20,37 +24,19 @@ class HomePage extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     final session = Get.find<SessionController>();
-    final t = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: Obx(() {
-          final name = session.user.value?.fullName.split(' ').first;
-          return Text(name == null || name.isEmpty ? 'app_name'.tr : 'Salaam, $name');
-        }),
-        actions: [
-          IconButton(
-            tooltip: 'notifications'.tr,
-            onPressed: () => Get.toNamed(Routes.notifications),
-            icon: const Icon(Icons.notifications_outlined),
-          ),
-        ],
-      ),
       body: RefreshIndicator(
-        onRefresh: () => ApiCache.forceNetwork(controller.load),
+        onRefresh: () => ApiCache.forceNetwork(() async {
+          await controller.load();
+          if (Get.isRegistered<DestinationsController>()) await Get.find<DestinationsController>().load();
+        }),
         child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => Get.toNamed(Routes.search),
-              child: InputDecorator(
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search)),
-                child: Text('search_hint'.tr, style: t.bodyMedium?.copyWith(color: scheme.outline)),
-              ),
-            ),
-          ),
+          _HomeHeader(session: session),
+          const SizedBox(height: 8),
           Obx(() => _RoadBanner(problems: controller.roadProblems.length, loaded: controller.roads.isNotEmpty)),
+          const PlanTripBanner(),
+          SectionHeader('explore_destinations'.tr),
+          const DestinationStrip(),
           SectionHeader('quick_tools'.tr),
           const ToolGrid(),
           const OffersStrip(),
@@ -149,6 +135,84 @@ class _PlaceCard extends StatelessWidget {
           ]),
         ),
       ),
+    );
+  }
+}
+
+/// Gradient header: greeting, notifications and the search pill.
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({required this.session});
+  final SessionController session;
+
+  static String _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'good_morning'.tr;
+    if (h < 17) return 'good_afternoon'.tr;
+    return 'good_evening'.tr;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    final top = MediaQuery.paddingOf(context).top;
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, top + 12, 12, 22),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [scheme.primary, Color.lerp(scheme.primary, scheme.tertiary, 0.55)!],
+        ),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+            child: Obx(() {
+              final name = session.user.value?.fullName.split(' ').first;
+              return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_greeting(), style: t.bodyMedium?.copyWith(color: Colors.white70)),
+                Text(name == null || name.isEmpty ? 'app_name'.tr : 'Salaam, $name',
+                    style: t.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+              ]);
+            }),
+          ),
+          IconButton(
+            tooltip: 'notifications'.tr,
+            onPressed: () => Get.toNamed(Routes.notifications),
+            icon: const Icon(Icons.notifications_outlined, color: Colors.white),
+          ),
+        ]),
+        const SizedBox(height: 4),
+        Text('home_tagline'.tr, style: t.bodySmall?.copyWith(color: Colors.white70)),
+        const SizedBox(height: 16),
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(30),
+            elevation: 2,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(30),
+              onTap: () => Get.toNamed(Routes.search),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Row(children: [
+                  Icon(Icons.search, color: scheme.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text('search_hint'.tr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodyMedium?.copyWith(color: Colors.black54)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }

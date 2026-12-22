@@ -73,6 +73,25 @@ test/            unit + widget tests (no network); test/e2e/ = live API suite (s
 
 ## Features
 
+### New in v1.1 (Explore & Smart Planner)
+
+- **First-launch welcome**: three full-screen slides (discover, plan, stay safe) shown once before login.
+- **Redesigned home**: gradient header with greeting and search, a "Smart trip planner" banner and an
+  **Explore destinations** strip (Skardu, Deosai, Fairy Meadows, Gilgit, Hunza, Ghizer) with photos and an
+  "In season" chip for the current month.
+- **Destination pages**: big photo, best months, altitude, ideal days, hotels and sights open now, highlights,
+  how to get there, and "Plan a trip here".
+- **Smart trip planner** (`/api/itinerary/suggest`): pick regions, interests, days, people, month or start date,
+  pace and stay level; get a day-by-day plan in road order with drive times, a stay each night, a weather buffer
+  day, season / road / altitude warnings and a budget estimate. "Save to my trips" turns it into a normal planner
+  trip (members, expenses and split keep working).
+- **Currency converter**: PKR against USD, EUR, GBP, CNY, AED, SAR and more, rates cached for offline use.
+- **2026 travel guides**: foreigner registration and permits, cash and ATMs, SIM cards, best time to visit,
+  getting to Skardu.
+- New theme: glacier blue with an apricot accent, softer cards, smoother page transitions.
+- `--dart-define=SHOW_DEMO_LOGINS=false` hides the demo-account helper for a production build.
+
+
 - Home: search, road-status banner, travel tools grid, featured hotels, nearby places.
 - Search across hotels, places, treks, tours and ride routes; trending + recent searches; works offline on synced data.
 - Hotels (filters: price, guests, amenity, free cancellation, sort), rooms with "only N left", booking with promo codes.

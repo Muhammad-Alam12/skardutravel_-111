@@ -6,6 +6,12 @@ abstract class Routes {
   static const login = '/login';
   static const register = '/register';
   static const shell = '/home';
+  static const onboarding = '/welcome';
+
+  // explore & smart planning
+  static const destination = '/destinations/detail';
+  static const smartPlanner = '/tools/smart-planner';
+  static const currency = '/tools/currency';
 
   // discovery
   static const search = '/search';

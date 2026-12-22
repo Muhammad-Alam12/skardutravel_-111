@@ -1,4 +1,7 @@
 import 'package:get/get.dart';
+import 'package:skardu_travel/app/flavor.dart';
+import 'package:skardu_travel/app/routes/app_routes.dart';
+import 'package:skardu_travel/core/storage/local_storage.dart';
 import '../../domain/entities/user.dart';
 import 'package:skardu_travel/core/error/failures.dart';
 import 'package:skardu_travel/core/usecase/usecase.dart';
@@ -25,7 +28,8 @@ class SplashController extends GetxController {
   Future<void> _decide() async {
     await Future<void>.delayed(const Duration(milliseconds: 200));
     if (!_repo.hasToken) {
-      Get.offAllNamed(_session.loginRoute);
+      final firstLaunch = !AppFlavor.isAdmin && !Get.find<LocalStorage>().onboarded;
+      Get.offAllNamed(firstLaunch ? Routes.onboarding : _session.loginRoute);
       return;
     }
     final cached = _repo.cachedUser();

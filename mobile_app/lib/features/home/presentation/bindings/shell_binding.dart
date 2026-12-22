@@ -1,4 +1,7 @@
 import 'package:get/get.dart';
+import 'package:skardu_travel/features/explore/domain/repositories/explore_repository.dart';
+import 'package:skardu_travel/features/explore/domain/usecases/explore_usecases.dart';
+import 'package:skardu_travel/features/explore/presentation/controllers/explore_controllers.dart';
 import 'package:skardu_travel/features/bookings/presentation/bindings/bookings_binding.dart';
 import 'package:skardu_travel/features/hotels/domain/repositories/hotels_repository.dart';
 import 'package:skardu_travel/features/hotels/domain/usecases/hotel_usecases.dart';
@@ -25,6 +28,7 @@ class ShellBinding extends Bindings {
       ),
       fenix: true,
     );
+    Get.lazyPut(() => DestinationsController(GetDestinations(Get.find<ExploreRepository>())), fenix: true);
     MapBinding().dependencies();
     TripsBinding().dependencies();
     ProfileBinding().dependencies();

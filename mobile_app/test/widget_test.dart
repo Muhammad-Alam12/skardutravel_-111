@@ -53,7 +53,8 @@ void main() {
   test('every route is registered exactly once', () {
     final names = AppPages.pages.map((p) => p.name).toList();
     expect(names.toSet().length, names.length);
-    for (final r in [Routes.splash, Routes.shell, Routes.chat, Routes.planner, Routes.scanCheckIn, Routes.lostFound]) {
+    for (final r in [Routes.splash, Routes.shell, Routes.chat, Routes.planner, Routes.scanCheckIn, Routes.lostFound,
+        Routes.onboarding, Routes.destination, Routes.smartPlanner, Routes.currency]) {
       expect(names, contains(r));
     }
   });
