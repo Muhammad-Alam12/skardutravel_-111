@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from .models import (Booking, BookingStatus, BookingType, DriverState, FixedRoute, Hotel, LostFound, Notification,
                      Offer, PaymentMethod, Place, PlacePost, Region, Review, Role, Room, Status, TourPackage, Trek,
                      User, Vehicle)
-from .security import hash_password
+from .security import hash_password, verify_password
 from .utils import referral_code
 
 DEMO_PASSWORD = "demo1234"
@@ -226,4 +226,29 @@ def seed_demo(db: Session):
                      description="Lost near the boat jetty on the last trip.", contact=t2.phone))
     db.add(Notification(user_id=None, title="Welcome to Skardu Travel",
                         body="Explore hotels, rides and tours across Gilgit-Baltistan. Use WELCOME10 for 10% off."))
+    db.commit()
+
+
+DEMO_ADMIN_EMAIL = f"admin{D}"
+DEMO_ADMIN_PASSWORD = "admin1234"
+
+
+def ensure_demo_admin(db: Session, enabled: bool):
+    """The admin app's "Demo accounts" button signs in with admin@demo.skardutravel.pk / admin1234.
+    Creates (or turns back into an admin) that account while DEMO_ADMIN is on; blocks it when it is off."""
+    u = db.scalar(select(User).where(User.email == DEMO_ADMIN_EMAIL))
+    if not enabled:
+        if u and u.role == Role.admin:
+            u.is_active = False
+            db.commit()
+        return
+    if not u:
+        u = User(full_name="Demo Admin", email=DEMO_ADMIN_EMAIL, role=Role.admin,
+                 password_hash=hash_password(DEMO_ADMIN_PASSWORD), referral_code=referral_code(db))
+        db.add(u)
+    else:
+        u.role = Role.admin
+        u.is_active = True
+        if not verify_password(DEMO_ADMIN_PASSWORD, u.password_hash or ""):
+            u.password_hash = hash_password(DEMO_ADMIN_PASSWORD)
     db.commit()

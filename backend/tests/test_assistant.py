@@ -53,3 +53,17 @@ def test_assistant_intents(client, monkeypatch):
 def test_privacy_page(client):
     r = client.get("/privacy")
     assert r.status_code == 200 and "Privacy Policy" in r.text
+
+
+def test_demo_admin_toggle():
+    from app.database import SessionLocal
+    from app.demo import DEMO_ADMIN_EMAIL, ensure_demo_admin
+    from app.models import Role, User
+    from sqlalchemy import select
+    with SessionLocal() as db:
+        ensure_demo_admin(db, True)
+        u = db.scalar(select(User).where(User.email == DEMO_ADMIN_EMAIL))
+        assert u.role == Role.admin and u.is_active
+        ensure_demo_admin(db, False)
+        db.refresh(u)
+        assert not u.is_active

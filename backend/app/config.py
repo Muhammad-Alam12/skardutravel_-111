@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     ADMIN_EMAIL: str = "admin@example.com"
     ADMIN_PASSWORD: str = "admin12345"
     SEED_DEMO: bool = True  # demo hotels/cars/tours/users (password demo1234) for testing
+    # A demo admin login (admin@demo.skardutravel.pk / admin1234) for trying the admin app on the demo server.
+    # Set DEMO_ADMIN=false before real launch.
+    DEMO_ADMIN: bool = True
     CORS_ORIGINS: str = "*"
 
 
