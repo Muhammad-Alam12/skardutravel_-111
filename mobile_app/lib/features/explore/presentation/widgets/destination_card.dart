@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:skardu_travel/app/routes/app_routes.dart';
+import 'package:skardu_travel/app/theme/app_theme.dart';
+import 'package:skardu_travel/core/widgets/skeleton.dart';
 import 'package:skardu_travel/core/widgets/app_network_image.dart';
 
 import '../../domain/entities/explore_entities.dart';
@@ -8,8 +10,11 @@ import '../controllers/explore_controllers.dart';
 
 /// Photo card with a dark gradient, the region's name, tagline and a season chip.
 class DestinationCard extends StatelessWidget {
-  const DestinationCard(this.d, {super.key, this.width = 260, this.height = 200});
+  const DestinationCard(this.d, {super.key, this.width = 260, this.height = 200, this.hero = true});
   final Destination d;
+
+  /// Off when another card of the same destination is on screen (two heroes may not share a tag).
+  final bool hero;
   final double width;
   final double height;
 
@@ -26,7 +31,7 @@ class DestinationCard extends StatelessWidget {
         child: InkWell(
           onTap: () => Get.toNamed(Routes.destination, arguments: d),
           child: Stack(fit: StackFit.expand, children: [
-            Hero(tag: 'dest_${d.slug}', child: AppNetworkImage(d.cover, radius: 0)),
+            hero ? Hero(tag: 'dest_${d.slug}', child: AppNetworkImage(d.cover, radius: 0)) : AppNetworkImage(d.cover, radius: 0),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -86,7 +91,50 @@ class SeasonChip extends StatelessWidget {
       );
 }
 
-/// Horizontal strip of destinations for the home tab.
+/// Small square photo card with only the place name (home tab strip).
+class DestinationPhotoCard extends StatelessWidget {
+  const DestinationPhotoCard(this.d, {super.key, this.width = 112, this.height = 132});
+  final Destination d;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: width,
+        height: height,
+        child: Material(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => Get.toNamed(Routes.destination, arguments: d),
+            child: Stack(fit: StackFit.expand, children: [
+              Hero(tag: 'dest_${d.slug}', child: AppNetworkImage(d.cover, radius: 0)),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Color(0xB3000000)],
+                    stops: [0.45, 1],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 10,
+                right: 8,
+                bottom: 10,
+                child: Text(d.shortTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Horizontal strip of destination photo cards for the home tab.
 class DestinationStrip extends StatelessWidget {
   const DestinationStrip({super.key});
 
@@ -96,16 +144,25 @@ class DestinationStrip extends StatelessWidget {
     return Obx(() {
       if (c.items.isEmpty) {
         if (!c.loading.value) return const SizedBox.shrink();
-        return const SizedBox(height: 200, child: Center(child: CircularProgressIndicator()));
+        return SizedBox(
+          height: 132,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: 4,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (_, __) => const Skeleton(width: 112, height: 132, radius: AppRadius.md),
+          ),
+        );
       }
       return SizedBox(
-        height: 200,
+        height: 132,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           itemCount: c.items.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 12),
-          itemBuilder: (_, i) => DestinationCard(c.items[i]),
+          separatorBuilder: (_, __) => const SizedBox(width: 10),
+          itemBuilder: (_, i) => DestinationPhotoCard(c.items[i]),
         ),
       );
     });

@@ -45,6 +45,7 @@ class ProfilePage extends GetView<ProfileController> {
           ]),
           const SizedBox(height: 8),
           BadgeChips(u.badges),
+          _tile(Icons.forum_outlined, 'messages'.tr, () => Get.toNamed(Routes.messages)),
           Card(
             child: ListTile(
               leading: const Icon(Icons.stars_outlined, color: Colors.amber),

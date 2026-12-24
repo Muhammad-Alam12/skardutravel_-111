@@ -29,3 +29,8 @@ class NotificationsBinding extends Bindings {
     Get.lazyPut(() => NotificationsController(GetNotifications(repo), repo, Get.find<RealtimeService>()));
   }
 }
+
+class ConversationsBinding extends Bindings {
+  @override
+  void dependencies() => Get.lazyPut(() => ConversationsController(GetConversations(Get.find<MessagingRepository>())));
+}

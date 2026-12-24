@@ -6,9 +6,10 @@ import '../../domain/entities/extras_entities.dart';
 class ExtrasMapper {
   ExtrasMapper._();
 
-  static Weather weather(Map<String, dynamic> j) {
+  static Weather weather(Map<String, dynamic> j, {bool stale = false}) {
     final c = asMap(j['current']);
     return Weather(
+      stale: stale || asBool(j['stale']),
       current: CurrentWeather(
         temperatureC: asDouble(c['temperature_c']),
         windKmh: asDouble(c['wind_kmh']),

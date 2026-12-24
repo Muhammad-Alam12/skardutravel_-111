@@ -38,23 +38,54 @@ class AdminDashboardController extends GetxController {
   final loading = false.obs;
   final error = RxnString();
 
+  /// The first few items waiting for approval (hotels, tours, vehicles, places), for the dashboard list.
+  final pending = <AdminItem>[].obs;
+  final pendingLoading = false.obs;
+  static const previewKinds = ['hotels', 'tours', 'vehicles', 'places'];
+
   @override
   void onInit() {
     super.onInit();
     load();
   }
 
+  /// Numbers first (so the tiles show fast), then the chart data and the approvals preview.
   Future<void> load() async {
     loading.value = true;
     error.value = null;
     final r = await _dashboard(const NoParams());
     loading.value = false;
     r.fold((f) => error.value = f.message, (d) => dashboard.value = d);
+    await Future.wait([loadAnalytics(), loadPending()]);
+  }
+
+  Future<void> loadPending() async {
+    pendingLoading.value = true;
+    final results = await Future.wait(previewKinds.map(_repo.pending));
+    pendingLoading.value = false;
+    pending.assignAll(results.expand((r) => r.dataOrNull ?? const <AdminItem>[]).take(6));
+  }
+
+  /// Approves or rejects one item of the preview list and refreshes the counters.
+  Future<void> decide(AdminItem item, {required bool approve}) async {
+    final ok = await _run(_repo.decide(item.kind, item.id, approve ? 'approved' : 'rejected'),
+        ok: approve ? 'Approved' : 'Rejected');
+    if (ok) {
+      pending.removeWhere((i) => i.kind == item.kind && i.id == item.id);
+      final r = await _dashboard(const NoParams());
+      r.fold((_) {}, (d) => dashboard.value = d);
+    }
+  }
+
+  /// Bookings per day for the last [n] days (oldest first), from the analytics.
+  List<({String day, int bookings, double gross})> lastDays(int n) {
+    final days = analytics.value?.byDay ?? const [];
+    return days.length <= n ? days : days.sublist(days.length - n);
   }
 
   Future<void> loadAnalytics() async {
     final r = await _repo.analytics();
-    r.fold((f) => error.value = f.message, (a) => analytics.value = a);
+    r.fold((f) => error.value ??= f.message, (a) => analytics.value = a);
   }
 }
 

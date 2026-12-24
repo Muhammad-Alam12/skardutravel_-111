@@ -20,6 +20,17 @@ class HotelDetailController extends GetxController {
   final checkOut = DateTime.now().add(const Duration(days: 2)).obs;
   final guests = 2.obs;
 
+  /// The room picked with "Select" (the sticky "Book now" books it).
+  final selectedRoomId = RxnInt();
+
+  Room? get selectedRoom {
+    final rooms = hotel.value?.rooms ?? const <Room>[];
+    return rooms.firstWhereOrNull((r) => r.id == selectedRoomId.value && !r.soldOut) ??
+        rooms.firstWhereOrNull((r) => !r.soldOut);
+  }
+
+  void selectRoom(Room r) => selectedRoomId.value = r.id;
+
   int get nights => checkOut.value.difference(checkIn.value).inDays.clamp(1, 60);
 
   @override

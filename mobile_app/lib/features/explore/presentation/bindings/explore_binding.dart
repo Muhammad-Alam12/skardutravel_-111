@@ -30,7 +30,12 @@ class FlightsBinding extends Bindings {
 
 class AssistantBinding extends Bindings {
   @override
-  void dependencies() => Get.lazyPut(() => AssistantController(AskAssistant(Get.find<ExploreRepository>())));
+  void dependencies() {
+    // permanent: the conversation stays on screen when the traveller leaves and comes back
+    if (!Get.isRegistered<AssistantController>()) {
+      Get.put(AssistantController(AskAssistant(Get.find<ExploreRepository>())), permanent: true);
+    }
+  }
 }
 
 class OfflinePackBinding extends Bindings {

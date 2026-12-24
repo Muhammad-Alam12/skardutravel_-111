@@ -15,6 +15,20 @@ class MessageMapper {
         isRead: asBool(j['is_read']),
         createdAt: asDateTime(j['created_at']),
         pending: pending,
+        senderName: asStringOrNull(j['sender_name']),
+        senderRole: asStringOrNull(j['sender_role']),
+      );
+
+  static Conversation conversation(Map<String, dynamic> j) => Conversation(
+        bookingId: asInt(j['booking_id']),
+        code: asString(j['code']),
+        title: asString(j['title'], 'Booking'),
+        type: asString(j['type']),
+        otherName: asStringOrNull(j['other_name']),
+        travelerName: asStringOrNull(j['traveler_name']),
+        lastMessage: asString(j['last_message']),
+        lastAt: asDateTime(j['last_at']),
+        unread: asInt(j['unread']),
       );
 
   static AppNotification notification(Map<String, dynamic> j) => AppNotification(

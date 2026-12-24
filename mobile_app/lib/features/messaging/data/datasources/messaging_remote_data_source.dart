@@ -14,6 +14,9 @@ class MessagingRemoteDataSource {
   Future<ChatMessage> send(int bookingId, Map<String, dynamic> body) async =>
       MessageMapper.message(asMap(await _api.post('/chat/$bookingId', body: body)));
 
+  Future<List<Conversation>> conversations() async =>
+      asMapList(await _api.get('/chats')).map(MessageMapper.conversation).toList();
+
   Future<List<AppNotification>> notifications() async =>
       asMapList(await _api.get('/notifications')).map(MessageMapper.notification).toList();
 

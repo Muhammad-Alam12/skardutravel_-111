@@ -37,3 +37,10 @@ class GetNotifications extends UseCase<List<AppNotification>, NoParams> {
   @override
   Future<Result<List<AppNotification>>> call(NoParams p) => _repo.notifications();
 }
+
+class GetConversations extends UseCase<List<Conversation>, NoParams> {
+  const GetConversations(this._repo);
+  final MessagingRepository _repo;
+  @override
+  Future<Result<List<Conversation>>> call(NoParams p) => _repo.conversations();
+}

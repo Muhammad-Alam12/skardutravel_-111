@@ -44,9 +44,16 @@ class EmergencyController extends GetxController {
   final GetEmergencyInfo _info;
   final SendSos _sos;
 
+  /// Tag of the trip-share controller behind the SOS page's "Share live trip" switch.
+  static const shareTag = 'sos';
+
   final info = Rxn<EmergencyInfo>();
   final loading = false.obs;
   final sending = false.obs;
+
+  /// The closest hospital in [info], if the server sent one.
+  EmergencyPlace? get nearestHospital =>
+      info.value?.nearest.firstWhereOrNull((p) => p.category == 'hospital') ?? info.value?.nearest.firstOrNull;
 
   @override
   void onInit() {
@@ -60,6 +67,12 @@ class EmergencyController extends GetxController {
     final r = await _info(p == null ? null : LatLngParams(p.latitude, p.longitude));
     loading.value = false;
     info.value = r.fold((_) => EmergencyInfo.fallback, (v) => v);
+  }
+
+  Future<void> directions(EmergencyPlace p) async {
+    final ok = await launchUrl(Uri.parse('https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}'),
+        mode: LaunchMode.externalApplication);
+    if (!ok) Snack.error('Cannot open maps');
   }
 
   Future<void> call(String phone) async {

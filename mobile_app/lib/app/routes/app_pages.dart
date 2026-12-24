@@ -41,6 +41,7 @@ import 'package:skardu_travel/features/map/presentation/bindings/map_binding.dar
 import 'package:skardu_travel/features/map/presentation/pages/offline_regions_page.dart';
 import 'package:skardu_travel/features/messaging/presentation/bindings/messaging_binding.dart';
 import 'package:skardu_travel/features/messaging/presentation/pages/chat_page.dart';
+import 'package:skardu_travel/features/messaging/presentation/pages/conversations_page.dart';
 import 'package:skardu_travel/features/messaging/presentation/pages/notifications_page.dart';
 import 'package:skardu_travel/features/my_places/presentation/bindings/my_places_binding.dart';
 import 'package:skardu_travel/features/my_places/presentation/pages/add_place_page.dart';
@@ -123,6 +124,7 @@ class AppPages {
     GetPage(name: Routes.bookingForm, page: () => const BookingFormPage(), binding: BookingFormBinding()),
     GetPage(name: Routes.bookingDetail, page: () => const BookingDetailPage(), binding: BookingDetailBinding()),
     GetPage(name: Routes.chat, page: () => const ChatPage(), binding: ChatBinding()),
+    GetPage(name: Routes.messages, page: () => const ConversationsPage(), binding: ConversationsBinding()),
     GetPage(name: Routes.notifications, page: () => const NotificationsPage(), binding: NotificationsBinding()),
 
     // profile

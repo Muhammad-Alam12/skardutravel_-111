@@ -13,6 +13,10 @@ class DestinationsController extends GetxController {
 
   final items = <Destination>[].obs;
   final loading = false.obs;
+  final error = RxnString();
+
+  /// True while [items] is the bundled offline list (no server and nothing cached yet).
+  final offline = false.obs;
 
   @override
   void onInit() {
@@ -22,8 +26,18 @@ class DestinationsController extends GetxController {
 
   Future<void> load() async {
     loading.value = true;
+    error.value = null;
     final r = await _get(null);
-    r.fold((_) {}, items.assignAll);
+    r.fold((f) {
+      error.value = f.message;
+      if (items.isEmpty || offline.value) {
+        items.assignAll(Destination.offlineBasics);
+        offline.value = true;
+      }
+    }, (list) {
+      items.assignAll(list.isEmpty ? Destination.offlineBasics : list);
+      offline.value = list.isEmpty;
+    });
     loading.value = false;
   }
 }
@@ -194,10 +208,14 @@ class ChatLine {
   final bool fromUser;
   final String text;
   final List<AssistantAction> actions;
-  const ChatLine(this.fromUser, this.text, [this.actions = const []]);
+
+  /// Set on an "I can't reach the server" answer: the question to send again with the Retry button.
+  final String? retryQuestion;
+  const ChatLine(this.fromUser, this.text, [this.actions = const [], this.retryQuestion]);
 }
 
 /// "Ask Skardu": a travel assistant that answers from the app's own data (plans, roads, flights, permits, guides).
+/// The controller is kept for the whole session, so the conversation is still there when the page is reopened.
 class AssistantController extends GetxController {
   AssistantController(this._ask);
   final AskAssistant _ask;
@@ -224,12 +242,28 @@ class AssistantController extends GetxController {
     final q = text.trim();
     if (q.isEmpty || thinking.value) return;
     lines.add(ChatLine(true, q));
+    await _askServer(q);
+  }
+
+  /// Asks the same question again after a timeout (the free server can take a minute to wake up).
+  Future<void> retry(ChatLine failed) async {
+    final q = failed.retryQuestion;
+    if (q == null || thinking.value) return;
+    lines.remove(failed);
+    await _askServer(q);
+  }
+
+  Future<void> _askServer(String q) async {
     thinking.value = true;
     final r = await _ask(q);
     thinking.value = false;
     r.fold(
-      (f) => lines.add(ChatLine(false, 'assistant_offline'.tr)),
+      (f) => lines.add(ChatLine(false, 'assistant_offline'.tr, const [], q)),
       (a) => lines.add(ChatLine(false, a.reply, a.actions)),
     );
+  }
+
+  void clear() {
+    lines.assignAll([ChatLine(false, 'assistant_hello'.tr)]);
   }
 }

@@ -82,6 +82,7 @@ class AdminDrawer extends StatelessWidget {
           ),
           item(Icons.dashboard_outlined, 'Dashboard', Routes.admin),
           item(Icons.fact_check_outlined, 'approvals'.tr, Routes.adminApprovals),
+          item(Icons.forum_outlined, 'messages'.tr, Routes.messages),
           const Divider(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),

@@ -38,6 +38,7 @@ abstract class Routes {
   static const bookingForm = '/bookings/new';
   static const bookingDetail = '/bookings/detail';
   static const chat = '/chat';
+  static const messages = '/messages';
   static const notifications = '/notifications';
 
   // profile

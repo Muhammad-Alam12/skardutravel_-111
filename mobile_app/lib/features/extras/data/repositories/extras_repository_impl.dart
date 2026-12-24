@@ -5,6 +5,7 @@ import 'package:skardu_travel/core/network/api_client.dart';
 import 'package:skardu_travel/core/storage/local_storage.dart';
 import 'package:skardu_travel/core/utils/json.dart';
 import 'package:skardu_travel/core/utils/result.dart';
+import 'package:skardu_travel/core/weather/direct_weather.dart';
 
 import '../../domain/entities/extras_entities.dart';
 import '../../domain/repositories/extras_repository.dart';
@@ -12,8 +13,9 @@ import '../datasources/extras_remote_data_source.dart';
 import '../models/extras_models.dart';
 
 class ExtrasRepositoryImpl implements ExtrasRepository {
-  ExtrasRepositoryImpl(this._remote, this._api, this._storage);
+  ExtrasRepositoryImpl(this._remote, this._api, this._storage, {DirectWeather? direct}) : _direct = direct;
   final ExtrasRemoteDataSource _remote;
+  final DirectWeather? _direct;
   final ApiClient _api;
   final LocalStorage _storage;
 
@@ -37,11 +39,39 @@ class ExtrasRepositoryImpl implements ExtrasRepository {
   }
 
   @override
-  Future<Result<Weather>> weather(double lat, double lng) => guard(() => _cached(
-        'cache_weather_${lat.toStringAsFixed(1)}_${lng.toStringAsFixed(1)}',
-        () => _remote.weather(lat, lng),
-        (j, _) => ExtrasMapper.weather(asMap(j)),
-      ));
+  /// Open-Meteo straight from the phone first (own IP, own quota), then our API (which falls back to
+  /// MET Norway), then the last good copy saved on the phone. Never throws a raw server error at the UI.
+  Future<Result<Weather>> weather(double lat, double lng) => guard(() async {
+        final key = 'cache_weather_${lat.toStringAsFixed(1)}_${lng.toStringAsFixed(1)}';
+        Map<String, dynamic>? fresh;
+        final direct = _direct;
+        if (direct != null) {
+          try {
+            fresh = await direct.weather(lat, lng);
+          } catch (_) {
+            fresh = null;
+          }
+        }
+        if (fresh == null) {
+          try {
+            final j = asMap(await _remote.weather(lat, lng));
+            if (j['available'] != false && j['current'] is Map) fresh = j;
+          } catch (_) {
+            fresh = null;
+          }
+        }
+        if (fresh != null) {
+          try {
+            await _storage.write(key, fresh);
+          } catch (_) {}
+          return ExtrasMapper.weather(fresh);
+        }
+        final saved = _storage.read(key);
+        if (saved is Map) return ExtrasMapper.weather(asMap(saved), stale: true);
+        throw const ServerException(weatherUnavailableMessage);
+      });
+
+  static const weatherUnavailableMessage = 'Weather unavailable, tap to retry';
 
   @override
   Future<Result<EmergencyInfo>> emergency(double? lat, double? lng) => guard(() async {

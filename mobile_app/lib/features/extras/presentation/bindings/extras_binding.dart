@@ -17,7 +17,11 @@ class WeatherBinding extends Bindings {
 
 class EmergencyBinding extends Bindings {
   @override
-  void dependencies() => Get.lazyPut(() => EmergencyController(GetEmergencyInfo(_repo), SendSos(_repo)));
+  void dependencies() {
+    Get.lazyPut(() => EmergencyController(GetEmergencyInfo(_repo), SendSos(_repo)));
+    // the "Share live trip" switch on the SOS page
+    Get.lazyPut(() => TripShareController(CreateTripShare(_repo), _repo), tag: EmergencyController.shareTag);
+  }
 }
 
 class TripShareBinding extends Bindings {

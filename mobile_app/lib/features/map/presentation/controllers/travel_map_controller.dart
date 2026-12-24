@@ -2,7 +2,10 @@ import 'package:flutter/widgets.dart' show EdgeInsets;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:skardu_travel/core/storage/local_storage.dart';
 import 'package:skardu_travel/core/usecase/usecase.dart';
+import 'package:skardu_travel/features/roads/domain/entities/road_status.dart';
+import 'package:skardu_travel/features/roads/domain/usecases/road_usecases.dart';
 import 'package:skardu_travel/core/utils/location.dart';
 import 'package:skardu_travel/core/widgets/snack.dart';
 import 'package:skardu_travel/features/extras/domain/entities/extras_entities.dart';
@@ -15,8 +18,12 @@ import '../../domain/entities/map_entities.dart';
 import '../../domain/usecases/map_usecases.dart';
 
 class TravelMapController extends GetxController {
-  TravelMapController(this._places, this._categories, this._route, this._extras);
+  TravelMapController(this._places, this._categories, this._route, this._extras, {GetRoads? roads, LocalStorage? storage})
+      : _roads = roads,
+        _storage = storage;
   final GetPlaces _places;
+  final GetRoads? _roads;
+  final LocalStorage? _storage;
   final GetPlaceCategories _categories;
   final GetRoute _route;
   final ExtrasRepository _extras;
@@ -31,10 +38,16 @@ class TravelMapController extends GetxController {
   final fuel = Rxn<FuelInfo>();
   final loading = false.obs;
 
+  /// Road status reports shown as coloured dots and in the bottom sheet.
+  final roads = <RoadStatus>[].obs;
+
+  /// True once the traveller has saved a map region for offline use.
+  final offlineSaved = false.obs;
+
   static const skardu = LatLng(LocationHelper.skarduLat, LocationHelper.skarduLng);
 
   /// Food & handicraft categories shown first as quick chips.
-  static const featuredCategories = ['restaurant', 'cafe', 'local_food', 'handicraft', 'viewpoint', 'lake', 'hotel', 'fuel', 'hospital'];
+  static const featuredCategories = ['hotel', 'fuel', 'hospital', 'restaurant', 'cafe', 'local_food', 'handicraft', 'viewpoint', 'lake'];
 
   @override
   void onInit() {
@@ -46,7 +59,33 @@ class TravelMapController extends GetxController {
           categories.assignAll(ordered);
         }));
     loadPlaces();
+    loadRoads();
+    refreshOfflineState();
     locate(move: a is! Place);
+  }
+
+  Future<void> loadRoads() async {
+    final get = _roads;
+    if (get == null) return;
+    (await get(const NoParams())).fold((_) {}, (list) {
+      // problems first, then open roads
+      final sorted = [...list]..sort((a, b) => (a.isProblem ? 0 : 1).compareTo(b.isProblem ? 0 : 1));
+      roads.assignAll(sorted);
+    });
+  }
+
+  void refreshOfflineState() {
+    try {
+      offlineSaved.value = (_storage?.downloadedRegions ?? const []).isNotEmpty;
+    } catch (_) {
+      offlineSaved.value = false;
+    }
+  }
+
+  void focus(double lat, double lng, {double zoom = 11}) {
+    try {
+      mapController.move(LatLng(lat, lng), zoom);
+    } catch (_) {}
   }
 
   Future<void> locate({bool move = true}) async {

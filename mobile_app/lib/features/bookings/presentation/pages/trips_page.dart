@@ -44,6 +44,7 @@ class TripsPage extends GetView<TripsController> {
         appBar: AppBar(
           title: Text('trips'.tr),
           actions: [
+            IconButton(tooltip: 'messages'.tr, onPressed: () => Get.toNamed(Routes.messages), icon: const Icon(Icons.forum_outlined)),
             IconButton(tooltip: 'Trip planner', onPressed: () => Get.toNamed(Routes.planner), icon: const Icon(Icons.edit_calendar)),
           ],
           bottom: const TabBar(tabs: [Tab(text: 'Upcoming'), Tab(text: 'Past')]),

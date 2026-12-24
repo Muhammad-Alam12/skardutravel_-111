@@ -104,7 +104,7 @@ class PlaceDetailController extends GetxController {
     final p = place.value;
     if (p == null) return;
     Get.until((r) => r.settings.name == Routes.shell || r.isFirst);
-    if (Get.isRegistered<ShellController>()) Get.find<ShellController>().go(1);
+    if (Get.isRegistered<ShellController>()) Get.find<ShellController>().go(ShellController.mapTab);
     if (Get.isRegistered<TravelMapController>()) {
       final map = Get.find<TravelMapController>();
       map.select(p);

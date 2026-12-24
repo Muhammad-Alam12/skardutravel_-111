@@ -34,7 +34,7 @@ class ApiCache {
 
   /// Paths that change every few seconds or are personal one-offs: never served from cache.
   static const noCachePrefixes = [
-    '/auth/', '/chat/', '/rides/requests/', '/driver/nearby', '/promo/', '/share/', '/rooms/',
+    '/auth/', '/chat/', '/chats', '/rides/requests/', '/driver/nearby', '/promo/', '/share/', '/rooms/',
   ];
 
   /// Paths whose last answer survives an app restart (opened from Home / tabs).

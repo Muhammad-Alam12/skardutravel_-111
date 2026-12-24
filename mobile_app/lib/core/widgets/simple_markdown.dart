@@ -18,7 +18,7 @@ class SimpleMarkdown extends StatelessWidget {
       spans.add(TextSpan(text: m.group(1), style: const TextStyle(fontWeight: FontWeight.w700)));
       last = m.end;
     }
-    if (last < text.length) spans.add(TextSpan(text: text.substring(last)));
+    if (last < text.length) spans.add(TextSpan(text: text.substring(last).replaceAll('**', '')));
     return spans;
   }
 
@@ -32,7 +32,9 @@ class SimpleMarkdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final children = <Widget>[];
-    for (final raw in source.split('\n')) {
+    // some answers arrive with escaped line breaks ("\\n"); bullets may use "•"
+    final src = source.replaceAll(r'\n', '\n').replaceAll('\r', '');
+    for (final raw in src.split('\n')) {
       final line = clean(raw.trimRight());
       if (line.trim().isEmpty) {
         children.add(const SizedBox(height: 8));
@@ -51,7 +53,7 @@ class SimpleMarkdown extends StatelessWidget {
       } else if (trimmed.startsWith('# ')) {
         style = t.titleLarge?.copyWith(fontWeight: FontWeight.w700);
         text = trimmed.substring(2);
-      } else if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+      } else if (trimmed.startsWith('- ') || trimmed.startsWith('* ') || trimmed.startsWith('• ')) {
         bullet = '•';
         text = trimmed.substring(2);
       } else if (_numbered.hasMatch(trimmed)) {

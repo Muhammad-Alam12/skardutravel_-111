@@ -66,6 +66,9 @@ class MessagingRepositoryImpl implements MessagingRepository {
       });
 
   @override
+  Future<Result<List<Conversation>>> conversations() => guard(_remote.conversations);
+
+  @override
   Future<Result<List<AppNotification>>> notifications() => guard(_remote.notifications);
 
   @override

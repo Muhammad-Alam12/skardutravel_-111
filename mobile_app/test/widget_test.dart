@@ -29,7 +29,7 @@ void main() {
     await tester.pumpWidget(_app(const ToolGrid()));
     expect(find.text('Hotels'), findsOneWidget);
     expect(find.text('Phrasebook'), findsOneWidget);
-    expect(find.byType(InkWell), findsNWidgets(ToolGrid.items.length));
+    expect(find.byType(InkWell), findsNWidgets(ToolGrid.all.length));
   });
 
   testWidgets('tool grid switches to Urdu', (tester) async {

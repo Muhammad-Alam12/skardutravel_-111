@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:skardu_travel/core/weather/direct_weather.dart';
 import 'package:skardu_travel/core/notifications/notification_service.dart';
 import 'package:skardu_travel/features/explore/data/datasources/explore_remote_data_source.dart';
 import 'package:skardu_travel/features/explore/data/repositories/explore_repository_impl.dart';
@@ -105,6 +106,8 @@ class InitialBinding extends Bindings {
         ..canUse = ((u) => AppFlavor.adminRoles.contains(u.role))
         ..deniedMessage = 'This account is not an admin';
     }
+    // weather straight from Open-Meteo on the phone, our API as the fallback
+    final directWeather = DirectWeather();
     Get.put<HotelsRepository>(HotelsRepositoryImpl(HotelsRemoteDataSourceImpl(api), storage), permanent: true);
     Get.put<BookingsRepository>(
         BookingsRepositoryImpl(BookingsRemoteDataSourceImpl(api), api, network, queue), permanent: true);
@@ -114,7 +117,7 @@ class InitialBinding extends Bindings {
     Get.put<PlacesRepository>(PlacesRepositoryImpl(PlacesRemoteDataSourceImpl(api), storage), permanent: true);
     Get.put<MapRepository>(MapRepositoryImpl(MapRemoteDataSourceImpl(api), sync), permanent: true);
     Get.put<FeedbackRepository>(FeedbackRepositoryImpl(FeedbackRemoteDataSourceImpl(api)), permanent: true);
-    Get.put<ExtrasRepository>(ExtrasRepositoryImpl(ExtrasRemoteDataSource(api), api, storage), permanent: true);
+    Get.put<ExtrasRepository>(ExtrasRepositoryImpl(ExtrasRemoteDataSource(api), api, storage, direct: directWeather), permanent: true);
     Get.put<SearchRepository>(SearchRepositoryImpl(SearchRemoteDataSource(api), sync, storage), permanent: true);
     Get.put<MessagingRepository>(MessagingRepositoryImpl(MessagingRemoteDataSource(api), queue), permanent: true);
     Get.put<PlannerRepository>(PlannerRepositoryImpl(PlannerRemoteDataSource(api), storage), permanent: true);
@@ -122,7 +125,7 @@ class InitialBinding extends Bindings {
     Get.put<MyPlacesRepository>(MyPlacesRepositoryImpl(MyPlacesRemoteDataSource(api)), permanent: true);
     final offers = Get.put<OffersRepository>(OffersRepositoryImpl(OffersRemoteDataSource(api)), permanent: true);
     Get.put<RentalsRepository>(RentalsRepositoryImpl(RentalsRemoteDataSource(api)), permanent: true);
-    Get.put<ExploreRepository>(ExploreRepositoryImpl(ExploreRemoteDataSource(api), storage), permanent: true);
+    Get.put<ExploreRepository>(ExploreRepositoryImpl(ExploreRemoteDataSource(api), storage, direct: directWeather), permanent: true);
     Get.put<AdminRepository>(AdminRepositoryImpl(AdminRemoteDataSource(api)), permanent: true);
 
     // app-wide cache of live offers (badges on cards, home strip)

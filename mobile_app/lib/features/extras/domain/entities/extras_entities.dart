@@ -20,7 +20,10 @@ class Weather {
   final CurrentWeather current;
   final List<DailyWeather> daily;
   final List<String> alerts;
-  const Weather({required this.current, this.daily = const [], this.alerts = const []});
+
+  /// An older saved copy (no fresh weather could be loaded).
+  final bool stale;
+  const Weather({required this.current, this.daily = const [], this.alerts = const [], this.stale = false});
 
   bool get hasSnowAlert =>
       alerts.any((a) => a.toLowerCase().contains('snow')) || daily.take(3).any((d) => d.snowCm >= 5);

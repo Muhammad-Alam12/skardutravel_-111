@@ -2,6 +2,7 @@ import 'package:skardu_travel/core/error/exceptions.dart';
 import 'package:skardu_travel/core/storage/local_storage.dart';
 import 'package:skardu_travel/core/utils/json.dart';
 import 'package:skardu_travel/core/utils/result.dart';
+import 'package:skardu_travel/core/weather/direct_weather.dart';
 
 import '../../domain/entities/explore_entities.dart';
 import '../../domain/repositories/explore_repository.dart';
@@ -9,8 +10,9 @@ import '../datasources/explore_remote_data_source.dart';
 import '../models/explore_models.dart';
 
 class ExploreRepositoryImpl implements ExploreRepository {
-  ExploreRepositoryImpl(this._remote, this._storage);
+  ExploreRepositoryImpl(this._remote, this._storage, {DirectWeather? direct}) : _direct = direct;
   final ExploreRemoteDataSource _remote;
+  final DirectWeather? _direct;
   final LocalStorage _storage;
 
   static const _kDest = 'cache_destinations';
@@ -66,16 +68,35 @@ class ExploreRepositoryImpl implements ExploreRepository {
   static const _kFlights = 'cache_flight_conditions';
 
   @override
+  /// Open-Meteo from the phone first, then our API (with its MET Norway fallback), then the saved copy.
   Future<Result<FlightConditions>> flights() => guard(() async {
-        try {
-          final j = await _remote.flights();
-          await _storage.write(_kFlights, j);
-          return flightsFromJson(j);
-        } on NetworkException {
-          final c = asMap(_storage.read(_kFlights));
-          if (c.isEmpty) rethrow;
-          return flightsFromJson(c);
+        bool usable(Map<String, dynamic> j) => asMapList(j['airports']).any((a) => a['unavailable'] != true);
+        Map<String, dynamic>? fresh;
+        final direct = _direct;
+        if (direct != null) {
+          try {
+            fresh = await direct.flights();
+          } catch (_) {
+            fresh = null;
+          }
         }
+        Object? apiError;
+        if (fresh == null) {
+          try {
+            final j = await _remote.flights();
+            if (usable(j)) fresh = j;
+          } catch (e) {
+            apiError = e;
+          }
+        }
+        if (fresh != null) {
+          await _storage.write(_kFlights, fresh);
+          return flightsFromJson(fresh);
+        }
+        final c = asMap(_storage.read(_kFlights));
+        if (c.isNotEmpty) return flightsFromJson(c);
+        if (apiError is NetworkException) throw apiError;
+        throw const ServerException('Weather unavailable, tap to retry');
       });
 
   @override

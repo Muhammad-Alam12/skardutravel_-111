@@ -3,6 +3,7 @@ import 'package:skardu_travel/app/routes/app_routes.dart';
 import 'package:skardu_travel/core/constants/app_strings.dart';
 import 'package:skardu_travel/core/utils/id.dart';
 import 'package:skardu_travel/core/widgets/snack.dart';
+import 'package:skardu_travel/features/home/presentation/controllers/shell_controller.dart';
 
 import '../../domain/entities/booking.dart';
 import '../../domain/entities/booking_draft.dart';
@@ -114,7 +115,7 @@ class BookingFormController extends GetxController {
     r.fold((f) => Snack.error(f.message), (b) {
       if (b.queued) {
         Snack.info(AppStrings.queuedBooking);
-        Get.offAllNamed(Routes.shell, arguments: 2);
+        Get.offAllNamed(Routes.shell, arguments: ShellController.tripsTab);
       } else {
         Snack.ok('Booking ${b.code} created');
         Get.offNamedUntil(Routes.bookingDetail, (route) => route.settings.name == Routes.shell, arguments: b);
